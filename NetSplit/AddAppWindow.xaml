@@ -1,0 +1,131 @@
+<Window x:Class="NetSplit.AddAppWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:NetSplit"
+        Title="Add apps" Width="780" Height="680" WindowStartupLocation="CenterOwner"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize" ShowInTaskbar="False"
+        FontFamily="{StaticResource BodyFont}" FontSize="14" Foreground="{StaticResource TextBrush}"
+        UseLayoutRounding="True" TextOptions.TextFormattingMode="Ideal">
+    <Window.Resources>
+        <!-- One selectable app row -->
+        <Style x:Key="PickRow" TargetType="ToggleButton">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="b" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="12" Padding="10,8" Margin="0,0,0,4">
+                            <DockPanel>
+                                <Border x:Name="box" DockPanel.Dock="Left" Width="22" Height="22" CornerRadius="7" BorderThickness="2"
+                                        BorderBrush="{StaticResource BorderStrongBrush}" Margin="2,0,14,0" VerticalAlignment="Center">
+                                    <TextBlock x:Name="tick" Text="✓" FontWeight="Bold" FontSize="13" Foreground="{StaticResource BgBrush}"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Hidden"/>
+                                </Border>
+                                <ContentPresenter/>
+                            </DockPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#0F1722"/></Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="b" Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+                                <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                                <Setter TargetName="box" Property="Background" Value="{DynamicResource AccentBrush}"/>
+                                <Setter TargetName="box" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                                <Setter TargetName="tick" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="{StaticResource BorderStrongBrush}"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <DataTemplate x:Key="RowTemplate">
+            <ToggleButton Style="{StaticResource PickRow}" IsChecked="{Binding Selected}" AutomationProperties.Name="{Binding Name}" ToolTip="{Binding Exe}">
+                <DockPanel>
+                    <Border DockPanel.Dock="Left" Width="38" Height="38" CornerRadius="10" Background="{StaticResource SidebarBrush}" Margin="0,0,12,0">
+                        <Image Source="{Binding Icon}" Width="26" Height="26" RenderOptions.BitmapScalingMode="HighQuality"/>
+                    </Border>
+                    <Border DockPanel.Dock="Right" CornerRadius="9" Padding="10,4" VerticalAlignment="Center" Margin="12,0,4,0"
+                            Background="{Binding BadgeBg}" Visibility="{Binding Badge, Converter={StaticResource Vis}}">
+                        <TextBlock Text="{Binding Badge}" FontSize="12" FontWeight="SemiBold" Foreground="{Binding BadgeFg}"/>
+                    </Border>
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding InListText}" FontSize="12" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Text="{Binding Detail}" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                </DockPanel>
+            </ToggleButton>
+        </DataTemplate>
+    </Window.Resources>
+
+    <Border Background="{StaticResource CardBrush}" BorderBrush="{StaticResource BorderStrongBrush}" BorderThickness="1" CornerRadius="22" Padding="24,20">
+        <DockPanel>
+            <!-- Header -->
+            <DockPanel DockPanel.Dock="Top" MouseLeftButtonDown="Header_MouseDown" Background="Transparent">
+                <Button DockPanel.Dock="Right" Style="{StaticResource IconBtn}" Content="✕" Width="36" Height="36" Click="Cancel_Click"
+                        ToolTip="Close" AutomationProperties.Name="Close" VerticalAlignment="Top"/>
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Status}" Text="APP ROUTING"/>
+                    <TextBlock Text="Add apps" FontFamily="{StaticResource HeadFont}" FontWeight="Bold" FontSize="26" Margin="0,2,0,0"/>
+                </StackPanel>
+            </DockPanel>
+
+            <!-- Tabs -->
+            <Border DockPanel.Dock="Top" Style="{StaticResource SegHost}" HorizontalAlignment="Left" Margin="0,16,0,0" Padding="4" CornerRadius="12">
+                <StackPanel Orientation="Horizontal">
+                    <RadioButton x:Name="TabRunning" Style="{StaticResource Seg}" Content="Running now" MinWidth="150" MinHeight="40" GroupName="AddTab" IsChecked="True" Checked="Tab_Changed"/>
+                    <RadioButton x:Name="TabBrowse" Style="{StaticResource Seg}" Content="Browse for app" MinWidth="150" MinHeight="40" GroupName="AddTab" Checked="Tab_Changed"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Footer -->
+            <DockPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
+                <Button DockPanel.Dock="Right" x:Name="AddBtn" Style="{StaticResource Primary}" MinHeight="44" Padding="22,0" Margin="10,0,0,0"
+                        local:Ui.Radius="12" Click="Add_Click" IsEnabled="False" Content="Add apps"/>
+                <Button DockPanel.Dock="Right" Style="{StaticResource Outline}" MinHeight="44" Padding="18,0" local:Ui.Radius="12" Content="Cancel" Click="Cancel_Click"/>
+                <TextBlock Text="Use" VerticalAlignment="Center" Foreground="{StaticResource Text2Brush}" Margin="0,0,10,0"/>
+                <Border Style="{StaticResource SegHost}" CornerRadius="11" Padding="3" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton x:Name="UseLan" Style="{StaticResource SegLan}" Content="LAN" MinWidth="76" MinHeight="36" FontSize="13" local:Ui.Radius="8" GroupName="AddLink" IsChecked="True"/>
+                        <RadioButton x:Name="UseWifi" Style="{StaticResource SegWifi}" Content="Wi‑Fi" MinWidth="76" MinHeight="36" FontSize="13" local:Ui.Radius="8" GroupName="AddLink"/>
+                    </StackPanel>
+                </Border>
+                <TextBlock x:Name="SelText" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" FontSize="13" Margin="14,0,0,0" TextTrimming="CharacterEllipsis"/>
+            </DockPanel>
+
+            <!-- Search / browse row -->
+            <DockPanel DockPanel.Dock="Top" Margin="0,14,0,10">
+                <Button DockPanel.Dock="Right" x:Name="BrowseBtn" Style="{StaticResource Outline}" Content="Browse…" MinHeight="42" Padding="18,0" Margin="10,0,0,0"
+                        Click="Browse_Click" Visibility="Collapsed" ToolTip="Pick any .exe or shortcut"/>
+                <Button DockPanel.Dock="Right" x:Name="RefreshBtn" Style="{StaticResource Outline}" Content="Refresh" MinHeight="42" Padding="16,0" Margin="10,0,0,0" Click="Refresh_Click"/>
+                <TextBox x:Name="Search" Tag="Search apps…" TextChanged="Search_TextChanged" AutomationProperties.Name="Search apps"/>
+            </DockPanel>
+
+            <TextBlock DockPanel.Dock="Top" x:Name="Hint" Style="{StaticResource Muted}" FontSize="12" Margin="2,0,0,8"/>
+
+            <Border Background="{StaticResource BgBrush}" CornerRadius="16" Padding="8">
+                <Grid>
+                    <ListBox x:Name="List" ItemTemplate="{StaticResource RowTemplate}" Background="Transparent" BorderThickness="0"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.ScrollUnit="Pixel"
+                             KeyboardNavigation.TabNavigation="Continue">
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="Focusable" Value="False"/>
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="ListBoxItem"><ContentPresenter/></ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                    </ListBox>
+                    <TextBlock x:Name="Empty" Style="{StaticResource Muted}" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"/>
+                </Grid>
+            </Border>
+        </DockPanel>
+    </Border>
+</Window>

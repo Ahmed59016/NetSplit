@@ -1,0 +1,40 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AssemblyName>NetSplit</AssemblyName>
+    <RootNamespace>NetSplit</RootNamespace>
+    <Version>3.1.0</Version>
+    <Product>NetSplit</Product>
+    <!-- Performance: workstation GC without the background GC thread, smaller heap when idle in the tray. -->
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <TieredPGO>true</TieredPGO>
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <!--
+      Size: the exe uses the .NET 8 Desktop Runtime installed in Windows instead of carrying its own 120 MB copy.
+      That also lowers RAM (the runtime's files are shared and already precompiled). If the runtime is missing,
+      Windows shows a dialog with the download link. RollForward lets it run on a newer .NET if 8 isn't there.
+    -->
+    <SelfContained>false</SelfContained>
+    <RollForward>Major</RollForward>
+    <PublishSingleFile>true</PublishSingleFile>
+    <DebugType>embedded</DebugType>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <NoWarn>$(NoWarn);WFAC010</NoWarn>
+  </PropertyGroup>
+
+  <!-- Test-only build (dotnet build -p:AsInvoker=true): runs without elevation so the UI can be checked. -->
+  <PropertyGroup Condition="'$(AsInvoker)' == 'true'">
+    <ApplicationManifest>app.asinvoker.manifest</ApplicationManifest>
+  </PropertyGroup>
+
+</Project>
