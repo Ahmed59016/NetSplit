@@ -1,0 +1,11 @@
+# Build output
+bin/
+bin2/
+obj/
+dist/
+setup/
+*.user
+.vs/
+
+# Local diagnostics (contain PC-specific paths)
+tools/diag-real.txt
