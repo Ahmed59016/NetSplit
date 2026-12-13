@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NetSplit 3.1 – Getting started</title>
+<style>
+  /* Plain CSS on purpose: the same page is shown by browsers, by Windows Help (CHM) and printed to PDF. */
+  html { background: #05070b; }
+  body { margin: 0; padding: 0; background: #05070b; color: #dfe6ee; font-family: "Segoe UI", "Inter", Arial, sans-serif; font-size: 16px; line-height: 1.6; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 28px 60px 28px; }
+  a { color: #4db3ff; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  h1, h2, h3 { color: #f3f7fb; line-height: 1.25; }
+  h1 { font-size: 40px; margin: 0 0 8px 0; font-weight: 700; }
+  h2 { font-size: 28px; margin: 64px 0 12px 0; padding-top: 18px; border-top: 1px solid #1b2636; font-weight: 700; }
+  h3 { font-size: 19px; margin: 28px 0 6px 0; font-weight: 600; }
+  p { margin: 8px 0 12px 0; }
+  ul, ol { margin: 8px 0 14px 0; padding-left: 26px; }
+  li { margin: 4px 0; }
+  b, strong { color: #f3f7fb; font-weight: 600; }
+  code, kbd, .mono { font-family: "Cascadia Mono", Consolas, monospace; font-size: 14px; }
+  kbd { background: #121b27; border: 1px solid #2a3a52; border-bottom-width: 2px; border-radius: 5px; padding: 1px 6px; color: #eaf0f6; white-space: nowrap; }
+  code { background: #0f1722; border: 1px solid #1d2a3c; border-radius: 4px; padding: 1px 5px; color: #cfe6ff; }
+
+  .hero { padding: 54px 0 30px 0; border-bottom: 3px solid #4db3ff; position: relative; }
+  .hero .split { position: absolute; left: 50%; right: 0; bottom: -3px; height: 3px; background: #a08cff; }
+  .logo { display: inline-block; width: 64px; height: 64px; border-radius: 18px; background: #4db3ff; vertical-align: middle; margin-right: 18px; text-align: center; }
+  .logo svg { margin-top: 12px; }
+  .eyebrow { font-family: Consolas, monospace; font-size: 13px; letter-spacing: 2px; color: #5be49b; text-transform: uppercase; }
+  .lead { font-size: 20px; color: #a9b6c5; max-width: 760px; }
+
+  .toc { background: #0b1118; border: 1px solid #1b2636; border-radius: 16px; padding: 18px 26px; margin: 30px 0; }
+  .toc ol { columns: 2; -webkit-columns: 2; column-gap: 40px; margin: 6px 0; }
+  .toc li { margin: 3px 0; break-inside: avoid; }
+
+  .shot { margin: 18px 0 8px 0; text-align: center; }
+  .shot img { max-width: 100%; height: auto; border: 1px solid #23324a; border-radius: 14px; }
+  .shot.small img { max-width: 420px; }
+  .shot.tiny img { max-width: 300px; }
+  .cap { color: #7f8c9c; font-size: 14px; text-align: center; margin: 4px 0 18px 0; }
+  .pair { text-align: center; }
+  .pair .shot { display: inline-block; vertical-align: top; margin: 12px 14px; }
+
+  .note, .tip, .warn { border-radius: 12px; padding: 12px 18px; margin: 16px 0; border: 1px solid; }
+  .tip  { background: #0b1a14; border-color: #1f5a3c; }
+  .note { background: #0b1522; border-color: #23476e; }
+  .warn { background: #1d0f0c; border-color: #6e3326; }
+  .tip b.t  { color: #5be49b; }
+  .note b.t { color: #4db3ff; }
+  .warn b.t { color: #ffb4a8; }
+
+  table { border-collapse: collapse; width: 100%; margin: 14px 0; font-size: 15px; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid #1b2636; vertical-align: top; }
+  th { color: #7f8c9c; font-weight: 600; font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; }
+  td:first-child { white-space: nowrap; color: #f3f7fb; font-weight: 600; }
+
+  .steps { counter-reset: s; list-style: none; padding-left: 0; }
+  .steps > li { counter-increment: s; position: relative; padding-left: 44px; margin: 12px 0; }
+  .steps > li:before { content: counter(s); position: absolute; left: 0; top: 1px; width: 28px; height: 28px; border-radius: 14px; background: #4db3ff; color: #05070b; font-weight: 700; text-align: center; line-height: 28px; font-size: 14px; }
+
+  .lan { color: #4db3ff; font-weight: 600; }
+  .wifi { color: #a08cff; font-weight: 600; }
+  .bad { color: #ffb4a8; font-weight: 600; }
+  .foot { margin-top: 60px; padding-top: 18px; border-top: 1px solid #1b2636; color: #7f8c9c; font-size: 14px; }
+
+  @media print {
+    @page { size: A4; margin: 14mm 12mm; }
+    /* Light theme on paper: no dark page inside white margins, and far less ink. */
+    html, body { background: #fff; color: #1c2430; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .wrap { max-width: none; padding: 0 2mm; }
+    h1, h2, h3, b, strong { color: #0b1220; }
+    h2 { page-break-before: always; break-before: page; margin-top: 0; border-top: 0; }
+    .shot, table, .tip, .note, .warn, .steps > li { page-break-inside: avoid; break-inside: avoid; }
+    h2, h3 { page-break-after: avoid; break-after: avoid; }
+    a { color: #0a6fc2; }
+    .lead, .cap, .foot, th { color: #5a6676; }
+    .hero { padding-top: 10mm; }
+    .toc { background: #f3f6fa; border-color: #d5dde8; }
+    code { background: #eef3f9; border-color: #d5dde8; color: #0b3d66; }
+    kbd { background: #f3f6fa; border-color: #c4cfdd; color: #0b1220; }
+    th, td { border-bottom-color: #dfe5ee; }
+    td:first-child { color: #0b1220; }
+    .tip  { background: #eefaf3; border-color: #9fd9b8; }
+    .note { background: #eef5fd; border-color: #a9c9ec; }
+    .warn { background: #fdf1ee; border-color: #eab3a6; }
+    .tip b.t { color: #13804a; } .note b.t { color: #0a6fc2; } .warn b.t { color: #b4412a; }
+    .eyebrow { color: #13804a; }
+    .lan { color: #0a7fd6; } .wifi { color: #6a4fe0; } .bad { color: #c0432b; }
+    .foot { border-top-color: #dfe5ee; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="hero">
+  <div class="eyebrow">● Getting started · Version 3.1</div>
+  <h1><span class="logo"><svg width="40" height="40" viewBox="0 0 24 24"><g fill="none" stroke="#05070b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 10,6 14,12 10,18 4,18"/><line x1="20" y1="6" x2="14" y2="6"/><line x1="20" y1="18" x2="14" y2="18"/></g></svg></span>NetSplit</h1>
+  <p class="lead">Use your <span class="lan">LAN cable</span> and your <span class="wifi">Wi‑Fi</span> at the same time. Download faster, keep games on the cable, block or slow down any app, and get around ISP blocks — all from one window.</p>
+  <div class="split"></div>
+</div>
+
+<div class="toc">
+  <b>In this guide</b>
+  <ol>
+    <li><a href="#what">What NetSplit does</a></li>
+    <li><a href="#install">Install or run portable</a></li>
+    <li><a href="#first">The first five minutes</a></li>
+    <li><a href="#dashboard">Command Center</a></li>
+    <li><a href="#tray">The tray icon</a></li>
+    <li><a href="#boost">Boost: download on both</a></li>
+    <li><a href="#routing">App routing</a></li>
+    <li><a href="#access">Block apps · LAN or Wi‑Fi only</a></li>
+    <li><a href="#limits">Speed limits</a></li>
+    <li><a href="#dns">DNS</a></li>
+    <li><a href="#unblock">Unblock</a></li>
+    <li><a href="#settings">Settings</a></li>
+    <li><a href="#undo">Undo all &amp; uninstalling</a></li>
+    <li><a href="#faq">Questions &amp; fixes</a></li>
+  </ol>
+</div>
+
+<!-- ============================================================== -->
+<h2 id="what">1. What NetSplit does</h2>
+<p>Most PCs with a cable <i>and</i> Wi‑Fi only ever use one of them. NetSplit puts the second one to work:</p>
+<table>
+  <tr><th>Feature</th><th>What you get</th></tr>
+  <tr><td>Boost</td><td>Downloads in <b>IDM</b> and cloud transfers in <b>Air Explorer</b> run over LAN and Wi‑Fi together, so the speeds add up.</td></tr>
+  <tr><td>App routing</td><td>Choose per app: <span class="lan">LAN</span> or <span class="wifi">Wi‑Fi</span>. A game can stay on the cable while a download uses Wi‑Fi.</td></tr>
+  <tr><td>Access control</td><td><span class="bad">Block</span> an app from the internet, or allow it only on LAN or only on Wi‑Fi.</td></tr>
+  <tr><td>Speed limits</td><td>Cap any app's download and upload speed, for example 2 MB/s for an updater.</td></tr>
+  <tr><td>DNS</td><td>Faster, encrypted name lookups (Cloudflare, Google, Quad9, AdGuard or your own).</td></tr>
+  <tr><td>Unblock</td><td>Opens sites your ISP blocks by inspecting traffic. No VPN: your IP and speed stay the same.</td></tr>
+</table>
+<div class="note"><b class="t">Good to know.</b> You need two working connections (a cable and Wi‑Fi) for Boost and LAN/Wi‑Fi routing. Blocking, speed limits, DNS and Unblock work with just one.</div>
+
+<!-- ============================================================== -->
+<h2 id="install">2. Install or run portable</h2>
+<p>NetSplit comes in two forms. Both are the same app.</p>
+
+<h3>Setup (recommended)</h3>
+<ol class="steps">
+  <li>Run <code>NetSplit-3.1-Setup.exe</code> and allow the Windows prompt (it installs to <i>Program Files</i>).</li>
+  <li>Click <b>Install</b>. If the PC doesn't have Microsoft's <b>.NET 8 Desktop Runtime</b>, setup downloads it from Microsoft (about 55 MB) and installs it first.</li>
+  <li>Click <b>Finish</b>. NetSplit is in the Start menu and on the desktop, together with this help.</li>
+</ol>
+<p>For IT folks: <code>NetSplit-3.1-Setup.exe /S</code> installs silently.</p>
+
+<h3>Portable zip</h3>
+<ol class="steps">
+  <li>Extract <code>NetSplit-3.1-Portable.zip</code> anywhere, for example a USB stick or <code>D:\Tools\NetSplit</code>.</li>
+  <li>Double-click <code>NetSplit.exe</code> and allow the Windows prompt.</li>
+</ol>
+<p>The portable copy keeps its settings in a <code>Data</code> folder next to the exe (because of the file <code>NetSplit.portable</code>). It doesn't touch the Start menu or the Apps list.</p>
+<div class="warn"><b class="t">Portable needs .NET 8.</b> The zip doesn't install anything. If Windows says <i>"You must install .NET Desktop Runtime"</i>, click its download link (or use the Setup instead, which installs it for you).</div>
+
+<div class="note"><b class="t">Why the admin prompt?</b> Changing connection priority, DNS and firewall rules is something only an administrator may do. NetSplit asks once when it starts. With <b>Start with Windows</b> on, it starts as admin with no prompt.</div>
+
+<!-- ============================================================== -->
+<h2 id="first">3. The first five minutes</h2>
+<ol class="steps">
+  <li><b>Plug in the cable and connect Wi‑Fi.</b> On the Command Center both cards should show a green dot and a ping, like <span class="mono">● 3 ms</span>.</li>
+  <li><b>Pick a profile</b> in the top right: <b>Normal</b> for everyday use, <b>Download</b> when you download a lot, <b>Gaming</b> when you play.</li>
+  <li><b>Downloading with IDM?</b> Turn on <b>IDM Boost</b>. NetSplit sets IDM up by itself; just download as usual.</li>
+  <li><b>Want a game on the cable?</b> Open <b>App routing</b>, click <b>Find Steam &amp; Epic games</b>, pick <span class="lan">LAN</span>.</li>
+  <li><b>Something odd?</b> Press <b>Undo all changes</b>. Everything goes back to how Windows had it.</li>
+</ol>
+<table>
+  <tr><th>Profile</th><th>Everything else uses</th><th>Boost</th><th>Use it when</th></tr>
+  <tr><td>Normal</td><td>Windows decides</td><td>Off</td><td>Browsing, everyday use</td></tr>
+  <tr><td>Download</td><td>Windows decides</td><td>On</td><td>Big downloads in IDM or Air Explorer</td></tr>
+  <tr><td>Gaming</td><td><span class="lan">LAN</span> (lowest ping)</td><td>On</td><td>Playing online while downloading</td></tr>
+</table>
+
+<!-- ============================================================== -->
+<h2 id="dashboard">4. Command Center</h2>
+<p>The first page shows everything at a glance.</p>
+<div class="shot"><img src="img/dashboard.png" alt="NetSplit Command Center"></div>
+<p class="cap">Command Center with both links online.</p>
+<ul>
+  <li><b>Combined speed</b>: the ring shows how much of your traffic goes over <span class="lan">LAN</span> (blue) and <span class="wifi">Wi‑Fi</span> (violet).</li>
+  <li><b>LAN · Ethernet</b> and <b>Wi‑Fi</b>: live speed, IP address and ping of each link.</li>
+  <li><b>Now downloading · IDM</b>: while Boost is on, each IDM download and the link it uses.</li>
+  <li><b>Quick controls</b>: switch IDM Boost, Encrypted DNS and Unblock on or off.</li>
+  <li><b>App routing</b>: your apps and their link. Click LAN or Wi‑Fi to switch.</li>
+  <li><b>Health</b>: anything that needs attention, with a <b>Fix</b> button when NetSplit can fix it for you.</li>
+  <li><b>Turn all off</b> (top) pauses everything; press it again to turn it all back on.</li>
+</ul>
+<p>The icons on the left switch pages: Command Center, App routing, Boost, DNS, Unblock and, at the bottom, Settings.</p>
+
+<!-- ============================================================== -->
+<h2 id="tray">5. The tray icon</h2>
+<p>Closing the window keeps NetSplit running in the tray (next to the clock). Click the icon for the quick panel, or right-click for the menu.</p>
+<div class="pair">
+  <div class="shot tiny"><img src="img/tray.png" alt="Tray panel"><div class="cap">Left-click: quick panel</div></div>
+  <div class="shot tiny"><img src="img/tray-menu.png" alt="Tray menu"><div class="cap">Right-click: menu</div></div>
+</div>
+<table>
+  <tr><th>Shortcut</th><th>Does</th></tr>
+  <tr><td><kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>B</kbd></td><td>Boost on / off</td></tr>
+  <tr><td><kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>N</kbd></td><td>Everything off / back on</td></tr>
+</table>
+<p>To close NetSplit completely, use <b>Quit</b>. Quitting keeps your settings; it doesn't undo them (use <b>Undo all</b> for that).</p>
+
+<!-- ============================================================== -->
+<h2 id="boost">6. Boost: download on both connections</h2>
+<p>Boost runs a small local proxy. IDM and Air Explorer send their connections through it, and NetSplit hands each connection to LAN or Wi‑Fi. Download managers open many connections per file, so both links fill up and the speeds add up.</p>
+<div class="shot"><img src="img/boost.png" alt="Boost page"></div>
+<p class="cap">Boost page: split slider, IDM and Air Explorer, live counters and connection map.</p>
+<ol class="steps">
+  <li>Click <b>Turn Boost on</b> (or switch on <b>IDM Boost</b> on the Command Center).</li>
+  <li>Leave <b>IDM</b> and <b>Air Explorer</b> switched on. NetSplit sets their proxy for you and puts it back when Boost turns off.</li>
+  <li>Download as usual. The <b>Connection map</b> shows every connection and its link.</li>
+  <li>Press <b>Test download</b> to check that both links carry traffic.</li>
+</ol>
+<h3>Split</h3>
+<p>Drag the slider to send more connections over <span class="lan">LAN</span> or over <span class="wifi">Wi‑Fi</span>. With <b>Smart split</b> on, NetSplit measures both links while you download and gives the faster one more.</p>
+<div class="tip"><b class="t">Tip.</b> In IDM, use 8 or more connections per download (Options → Connection) so both links get enough work.</div>
+<div class="warn"><b class="t">IDM says it can't connect?</b> IDM is pointed at Boost while Boost is off. Turn Boost on, or press <b>Fix</b> in Health, which puts IDM back to normal.</div>
+
+<!-- ============================================================== -->
+<h2 id="routing">7. App routing</h2>
+<p>Choose which connection each app uses. Typical: games on <span class="lan">LAN</span> for low ping, downloads and streaming on <span class="wifi">Wi‑Fi</span>.</p>
+<div class="shot"><img src="img/routing.png" alt="App routing page"></div>
+<p class="cap">Three apps: one LAN-only, one on Wi‑Fi with a speed limit, one blocked.</p>
+<h3>Add apps</h3>
+<ul>
+  <li><b>+ Add app</b>: pick from apps running now, or browse the Start menu and your Steam and Epic games.</li>
+  <li><b>Find Steam &amp; Epic games</b>: adds your installed games in one go.</li>
+  <li>Or simply <b>drag</b> a shortcut or <code>.exe</code> onto the page.</li>
+</ul>
+<div class="shot small"><img src="img/add-apps.png" alt="Add apps window"></div>
+<p class="cap">Add apps: tick one or more, choose LAN or Wi‑Fi, click Add app.</p>
+<h3>Start the app from NetSplit</h3>
+<p>Use the <b>Launch</b> button. NetSplit starts the app tied to its connection. Apps started another way follow <b>Everything else uses</b>, unless you lock them (next section).</p>
+<p><b>Everything else uses</b> sets the link for all apps that aren't in the list: <span class="lan">LAN</span>, <span class="wifi">Wi‑Fi</span>, or <b>Auto</b> (Windows decides).</p>
+
+<!-- ============================================================== -->
+<h2 id="access">8. Block apps · LAN only · Wi‑Fi only</h2>
+<p>The <b>Access</b> column decides what an app may use. These rules are enforced by Windows Firewall, so they hold no matter how the app was started.</p>
+<table>
+  <tr><th>Setting</th><th>What happens</th></tr>
+  <tr><td><span class="lan">LAN</span> + lock</td><td>The app can only use the cable. It has no internet over Wi‑Fi.</td></tr>
+  <tr><td><span class="wifi">Wi‑Fi</span> + lock</td><td>The app can only use Wi‑Fi. It has no internet over the cable.</td></tr>
+  <tr><td>LAN / Wi‑Fi, no lock</td><td>Preferred link when started from NetSplit; nothing is blocked.</td></tr>
+  <tr><td><span class="bad">Block</span></td><td>The app has no internet at all, on any connection.</td></tr>
+</table>
+<ol class="steps">
+  <li>Add the app on <b>App routing</b>.</li>
+  <li>Click <b>LAN</b>, <b>Wi‑Fi</b> or <b>Block</b> in its row.</li>
+  <li>For LAN-only or Wi‑Fi-only, also click the <b>lock</b> 🔒 next to it.</li>
+</ol>
+<p>The rules apply to every copy of the app and work immediately; there's no need to restart it. Remove the app from the list (✕) or press <b>Undo all</b> to lift them.</p>
+<div class="note"><b class="t">Windows Firewall must be on.</b> If it's off, Health says so and blocking can't work. Turn it on in Windows Security → Firewall &amp; network protection.</div>
+
+<!-- ============================================================== -->
+<h2 id="limits">9. Speed limits</h2>
+<p>Stop one app from eating all your bandwidth. Click the app's <b>Speed limit</b> button (it says <i>No limit</i>), enter the speeds and press <b>Apply</b>.</p>
+<div class="shot tiny"><img src="img/limit.png" alt="Speed limit window"></div>
+<p class="cap">Limit a downloader to 2 MB/s down and 0.5 MB/s up.</p>
+<ul>
+  <li>Speeds are in <b>MB/s</b> (megabytes per second). 1 MB/s ≈ 8 Mbit/s.</li>
+  <li>Leave a box empty for no limit in that direction. The buttons fill in common download speeds.</li>
+  <li><b>No limit</b> removes the limit.</li>
+</ul>
+<div class="note"><b class="t">First time?</b> Speed limits use the WinDivert network driver (the same one Unblock uses). If it isn't on the PC yet, Health shows <i>"Speed limits need the WinDivert driver"</i>: press <b>Get it</b>.</div>
+<p>IDM is special: its limit works while Boost is off. With Boost on, IDM's downloads go through Boost and aren't limited; use IDM's own speed limiter then. Tested results: 0.5 MB/s limit → 0.49 MB/s, 5 MB/s → 4.86 MB/s, 1 MB/s upload → 1.04 MB/s.</p>
+
+<!-- ============================================================== -->
+<h2 id="dns">10. DNS</h2>
+<p>DNS turns names like <i>example.com</i> into addresses. A fast, encrypted DNS speeds up page loads and hides lookups from your ISP.</p>
+<div class="shot"><img src="img/dns.png" alt="DNS page"></div>
+<p class="cap">Pick a provider; the bars show how fast each one answers you.</p>
+<ul>
+  <li>Click a provider card to use it. The one with the shortest bar is fastest for you.</li>
+  <li><b>Encrypted DNS</b> (DNS-over-HTTPS) works best on Windows 11.</li>
+  <li><b>Custom</b>: type your own servers and, optionally, their https address.</li>
+  <li><b>Restore default</b> gives DNS back to your router.</li>
+</ul>
+<p>Changing DNS doesn't change your IP address or location.</p>
+
+<!-- ============================================================== -->
+<h2 id="unblock">11. Unblock</h2>
+<p>Some ISPs block sites by inspecting traffic. Unblock uses <b>Zapret</b> or <b>GoodbyeDPI</b> to get around that without a VPN.</p>
+<div class="shot"><img src="img/unblock.png" alt="Unblock page"></div>
+<p class="cap">Unblock with Zapret.</p>
+<ol class="steps">
+  <li>Choose the engine at the top right. Zapret is recommended.</li>
+  <li>The first time, press <b>Download Zapret for me</b>.</li>
+  <li>Pick a mode: start with <b>Recommended</b>. If a site or game misbehaves, try <b>Compatible</b>, then <b>Light</b>.</li>
+  <li>Click the big power button.</li>
+</ol>
+<p>Zapret only touches the sites in its list. When a site is blocked, it's added automatically: just reload the page. You can also add a site yourself.</p>
+<div class="note"><b class="t">Antivirus warning?</b> Unblock tools change network packets, so some antivirus apps flag them. They come from their official open-source projects; NetSplit can add a Microsoft Defender exclusion for the tools folder if you allow it.</div>
+
+<!-- ============================================================== -->
+<h2 id="settings">12. Settings</h2>
+<div class="shot"><img src="img/settings.png" alt="Settings page"></div>
+<table>
+  <tr><th>Setting</th><th>What it does</th></tr>
+  <tr><td>Connections</td><td>Which adapter is LAN and which is Wi‑Fi. Auto-detect is right for almost everyone.</td></tr>
+  <tr><td>Tools</td><td>Where ForceBindIP, GoodbyeDPI and Zapret are. <b>Install</b> gets a missing one.</td></tr>
+  <tr><td>Start with Windows</td><td>Starts NetSplit at sign-in, as admin, with no prompt.</td></tr>
+  <tr><td>Start in the tray</td><td>No window at start-up; NetSplit waits in the tray.</td></tr>
+  <tr><td>Pause animations in games</td><td>NetSplit does no screen work while a full-screen game runs.</td></tr>
+  <tr><td>Auto Gaming profile</td><td>Switches to Gaming when a game from App routing starts, and back when it closes.</td></tr>
+  <tr><td>Connection alerts</td><td>A notification when LAN or Wi‑Fi drops.</td></tr>
+  <tr><td>Accent colour</td><td>Changes the highlight colour. LAN stays blue and Wi‑Fi violet.</td></tr>
+  <tr><td>Settings &amp; logs</td><td>Opens the folder with your settings, backups and log.</td></tr>
+</table>
+
+<!-- ============================================================== -->
+<h2 id="undo">13. Undo all &amp; uninstalling</h2>
+<p><b>Undo all changes</b> (Command Center, Settings or tray) puts back everything NetSplit changed:</p>
+<ul>
+  <li>stops Boost and Unblock;</li>
+  <li>restores DNS and the connection priority;</li>
+  <li>puts IDM's and Air Explorer's settings back;</li>
+  <li>removes app blocks and speed limits.</li>
+</ul>
+<p>It's always safe to press. Your app list stays, ready to use again.</p>
+<h3>Uninstall</h3>
+<p><b>Settings → Apps → Installed apps → NetSplit → Uninstall</b> (or <i>Uninstall NetSplit</i> in the Start menu). The uninstaller runs <b>Undo all</b> first, then removes the app and its shortcuts. It asks before deleting your settings.</p>
+<p>Portable copy: press <b>Undo all</b>, quit from the tray, then delete the folder.</p>
+
+<!-- ============================================================== -->
+<h2 id="faq">14. Questions &amp; fixes</h2>
+<h3>Boost isn't faster</h3>
+<ul>
+  <li>Both cards on the Command Center must be online. If the LAN and Wi‑Fi come from the <b>same router and same internet line</b>, the total can't go above that line's speed. Boost helps most with two different internet connections, such as home internet plus a phone hotspot.</li>
+  <li>Use 8+ connections per download in IDM.</li>
+  <li>Some servers limit the speed per user. Boost can't beat that.</li>
+</ul>
+<h3>"LAN offline" or "No LAN adapter found"</h3>
+<p>Check the cable, and that the Ethernet adapter is enabled in <b>Settings → Network &amp; internet → Advanced network settings</b>. If you have several adapters, choose the right one in NetSplit's Settings → Connections.</p>
+<h3>An app is blocked and shouldn't be</h3>
+<p>Set it to LAN or Wi‑Fi without the lock, remove it from the list, or press <b>Undo all</b>. NetSplit's firewall rules are named <i>NetSplit · …</i> in Windows Defender Firewall, if you want to check them.</p>
+<h3>A speed limit does nothing</h3>
+<p>Look at Health: the WinDivert driver may be missing (press <b>Get it</b>) or blocked by antivirus. Limits count per app name, so all copies of the app share one limit.</p>
+<h3>A website stopped working after Unblock</h3>
+<p>Try mode <b>Compatible</b> or <b>Light</b>, or remove the site from Zapret's list.</p>
+<h3>Where is the log?</h3>
+<p>Settings → Settings &amp; logs → <b>Open folder</b>, file <code>netsplit.log</code>. In the portable copy it's in the <code>Data</code> folder.</p>
+
+<div class="foot">NetSplit 3.1 · Windows 10 and 11 (64-bit) · needs the .NET 8 Desktop Runtime.<br>
+Zapret, GoodbyeDPI, WinDivert and ForceBindIP are separate open-source or freeware tools, downloaded from their own projects.</div>
+</div>
+</body>
+</html>

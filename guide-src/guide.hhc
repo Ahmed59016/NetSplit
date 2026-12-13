@@ -1,0 +1,29 @@
+<!DOCTYPE HTML PUBLIC "-//IETF//DTD HTML//EN">
+<HTML>
+<HEAD><meta name="GENERATOR" content="NetSplit guide build"></HEAD>
+<BODY>
+<OBJECT type="text/site properties">
+  <param name="Window Styles" value="0x800025">
+  <param name="ImageType" value="Folder">
+</OBJECT>
+<UL>
+  <LI><OBJECT type="text/sitemap"><param name="Name" value="NetSplit – Getting started"><param name="Local" value="guide.html"></OBJECT>
+  <UL>
+    <LI><OBJECT type="text/sitemap"><param name="Name" value="1. What NetSplit does"><param name="Local" value="guide.html#what"></OBJECT>
+    <LI><OBJECT type="text/sitemap"><param name="Name" value="2. Install or run portable"><param name="Local" value="guide.html#install"></OBJECT>
+    <LI><OBJECT type="text/sitemap"><param name="Name" value="3. The first five minutes"><param name="Local" value="guide.html#first"></OBJECT>
+    <LI><OBJECT type="text/sitemap"><param name="Name" value="4. Command Center"><param name="Local" value="guide.html#dashboard"></OBJECT>
+    <LI><OBJECT type="text/sitemap"><param name="Name" value="5. The tray icon"><param name="Local" value="guide.html#tray"></OBJECT>
+    <LI><OBJECT type="text/sitemap"><param name="Name" value="6. Boost: download on both"><param name="Local" value="guide.html#boost"></OBJECT>
+    <LI><OBJECT type="text/sitemap"><param name="Name" value="7. App routing"><param name="Local" value="guide.html#routing"></OBJECT>
+    <LI><OBJECT type="text/sitemap"><param name="Name" value="8. Block apps · LAN or Wi-Fi only"><param name="Local" value="guide.html#access"></OBJECT>
+    <LI><OBJECT type="text/sitemap"><param name="Name" value="9. Speed limits"><param name="Local" value="guide.html#limits"></OBJECT>
+    <LI><OBJECT type="text/sitemap"><param name="Name" value="10. DNS"><param name="Local" value="guide.html#dns"></OBJECT>
+    <LI><OBJECT type="text/sitemap"><param name="Name" value="11. Unblock"><param name="Local" value="guide.html#unblock"></OBJECT>
+    <LI><OBJECT type="text/sitemap"><param name="Name" value="12. Settings"><param name="Local" value="guide.html#settings"></OBJECT>
+    <LI><OBJECT type="text/sitemap"><param name="Name" value="13. Undo all and uninstalling"><param name="Local" value="guide.html#undo"></OBJECT>
+    <LI><OBJECT type="text/sitemap"><param name="Name" value="14. Questions and fixes"><param name="Local" value="guide.html#faq"></OBJECT>
+  </UL>
+</UL>
+</BODY>
+</HTML>
