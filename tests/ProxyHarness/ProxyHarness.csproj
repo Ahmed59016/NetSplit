@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\NetSplit\Core\Socks5Proxy.cs" Link="Core\Socks5Proxy.cs" />
+    <Compile Include="..\..\NetSplit\Core\Adapters.cs" Link="Core\Adapters.cs" />
+  </ItemGroup>
+</Project>
