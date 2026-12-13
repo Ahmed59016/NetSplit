@@ -1,0 +1,234 @@
+<UserControl x:Class="NetSplit.Pages.DashboardPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:NetSplit">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <DockPanel Margin="0,0,0,16">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Click="Master_Click" MinHeight="50" Padding="18,0" Margin="0,0,10,0" local:Ui.Radius="14"
+                        AutomationProperties.Name="{Binding MasterText}" ToolTip="Ctrl+Alt+N">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource Danger}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding AnyOn}" Value="False">
+                                    <Setter Property="Background" Value="{DynamicResource AccentBrush}"/>
+                                    <Setter Property="Foreground" Value="{StaticResource BgBrush}"/>
+                                    <Setter Property="BorderBrush" Value="Transparent"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                    <StackPanel Orientation="Horizontal">
+                        <Path Data="{StaticResource PowerGeometry}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                              StrokeThickness="2.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="24" Height="24" Margin="0,0,8,0">
+                            <Path.LayoutTransform><ScaleTransform ScaleX="0.75" ScaleY="0.75"/></Path.LayoutTransform>
+                        </Path>
+                        <TextBlock Text="{Binding MasterText}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+                <Border Background="{StaticResource CardBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="14" Padding="4">
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton Style="{StaticResource Seg}" MinHeight="42" Padding="20,0" local:Ui.Radius="10" Content="Gaming" GroupName="DashProfile"
+                                     IsChecked="{Binding Profile, Converter={StaticResource Eq}, ConverterParameter=Gaming}" ToolTip="Everything else on LAN, IDM Boost on"/>
+                        <RadioButton Style="{StaticResource Seg}" MinHeight="42" Padding="20,0" local:Ui.Radius="10" Content="Download" GroupName="DashProfile"
+                                     IsChecked="{Binding Profile, Converter={StaticResource Eq}, ConverterParameter=Download}" ToolTip="IDM Boost on, Windows picks the rest"/>
+                        <RadioButton Style="{StaticResource Seg}" MinHeight="42" Padding="20,0" local:Ui.Radius="10" Content="Normal" GroupName="DashProfile"
+                                     IsChecked="{Binding Profile, Converter={StaticResource Eq}, ConverterParameter=Normal}" ToolTip="Boost off, Windows picks"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+            <StackPanel>
+                <TextBlock Style="{StaticResource Status}" Foreground="{Binding DashStatusBrush}" Text="{Binding DashStatus}"/>
+                <TextBlock Style="{StaticResource H1}" Text="Command Center"/>
+            </StackPanel>
+        </DockPanel>
+
+        <ScrollViewer x:Name="Sv" Grid.Row="1" VerticalScrollBarVisibility="Auto" Focusable="False">
+            <Grid MinHeight="640" Height="{Binding ViewportHeight, ElementName=Sv}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="330"/>
+                    <ColumnDefinition Width="14"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="14"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="214"/>
+                    <RowDefinition Height="14"/>
+                    <RowDefinition Height="150"/>
+                    <RowDefinition Height="14"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <!-- Combined speed gauge -->
+                <Border Grid.RowSpan="3" Style="{StaticResource Card}" Padding="22">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Style="{StaticResource Section}" local:Ui.Spaced="COMBINED SPEED"/>
+                        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10,0,0">
+                            <Border Width="10" Height="10" CornerRadius="3" Background="{StaticResource LanBrush}" Margin="0,0,8,0"/>
+                            <TextBlock Text="{Binding LanShareText}" FontSize="13" Margin="0,0,22,0"/>
+                            <Border Width="10" Height="10" CornerRadius="3" Background="{StaticResource WifiBrush}" Margin="0,0,8,0"/>
+                            <TextBlock Text="{Binding WifiShareText}" FontSize="13"/>
+                        </StackPanel>
+                        <Grid Width="236" Height="236" VerticalAlignment="Center">
+                            <local:Gauge Share="{Binding LanShare}" Thickness="18"
+                                         AutomationProperties.Name="{Binding LanShareText}"/>
+                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                <TextBlock Style="{StaticResource Big}" FontSize="52" HorizontalAlignment="Center" LineHeight="52"
+                                           LineStackingStrategy="BlockLineHeight"
+                                           local:Num.Format="0.0" local:Num.Value="{Binding CombinedMBps}"/>
+                                <TextBlock Text="MB/s" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                                <Border Background="{StaticResource GoodBgBrush}" CornerRadius="10" Padding="10,4" Margin="0,8,0,0" HorizontalAlignment="Center"
+                                        Visibility="{Binding HasGain, Converter={StaticResource Vis}}">
+                                    <TextBlock Text="{Binding GainText}" Foreground="{StaticResource GoodBrush}" FontSize="12" FontWeight="Bold"/>
+                                </Border>
+                            </StackPanel>
+                        </Grid>
+                    </DockPanel>
+                </Border>
+
+                <!-- LAN -->
+                <Border Grid.Column="2" Style="{StaticResource Card}" Padding="22,20" ClipToBounds="True">
+                    <DockPanel>
+                        <DockPanel DockPanel.Dock="Top">
+                            <TextBlock DockPanel.Dock="Right" Style="{StaticResource Mono}" Foreground="{Binding LanPingBrush}" Text="{Binding LanPing, StringFormat='● {0}'}"/>
+                            <TextBlock Style="{StaticResource Section}" local:Ui.Spaced="{Binding LanTitle}"/>
+                        </DockPanel>
+                        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,6,0,0">
+                            <TextBlock Style="{StaticResource Big}" FontSize="40" local:Num.Format="0.0" local:Num.Value="{Binding LanMBps}"/>
+                            <TextBlock Style="{StaticResource Unit}" FontSize="16" Text="MB/s" Margin="8,0,0,8"/>
+                        </StackPanel>
+                        <TextBlock DockPanel.Dock="Top" Style="{StaticResource Mono}" FontSize="11" Text="{Binding LanState}"/>
+                        <local:Sparkline Values="{Binding LanSpark}" Stroke="{StaticResource LanBrush}" Height="64" VerticalAlignment="Bottom" Margin="0,6,0,0"/>
+                    </DockPanel>
+                </Border>
+
+                <!-- Wi-Fi -->
+                <Border Grid.Column="4" Style="{StaticResource Card}" Padding="22,20" ClipToBounds="True">
+                    <DockPanel>
+                        <DockPanel DockPanel.Dock="Top">
+                            <TextBlock DockPanel.Dock="Right" Style="{StaticResource Mono}" Foreground="{Binding WifiPingBrush}" Text="{Binding WifiPing, StringFormat='● {0}'}"/>
+                            <TextBlock Style="{StaticResource Section}" local:Ui.Spaced="{Binding WifiTitle}"/>
+                        </DockPanel>
+                        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,6,0,0">
+                            <TextBlock Style="{StaticResource Big}" FontSize="40" local:Num.Format="0.0" local:Num.Value="{Binding WifiMBps}"/>
+                            <TextBlock Style="{StaticResource Unit}" FontSize="16" Text="MB/s" Margin="8,0,0,8"/>
+                        </StackPanel>
+                        <TextBlock DockPanel.Dock="Top" Style="{StaticResource Mono}" FontSize="11" Text="{Binding WifiState}"/>
+                        <local:Sparkline Values="{Binding WifiSpark}" Stroke="{StaticResource WifiBrush}" Height="64" VerticalAlignment="Bottom" Margin="0,6,0,0"/>
+                    </DockPanel>
+                </Border>
+
+                <!-- Now downloading -->
+                <Border Grid.Row="2" Grid.Column="2" Grid.ColumnSpan="3" Style="{StaticResource Card}">
+                    <DockPanel>
+                        <DockPanel DockPanel.Dock="Top">
+                            <TextBlock DockPanel.Dock="Right" Style="{StaticResource Mono}" FontSize="13" Foreground="{StaticResource Text2Brush}"
+                                       Text="{Binding DlDetail}" VerticalAlignment="Bottom" Margin="16,0,0,2"/>
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource Section}" local:Ui.Spaced="NOW DOWNLOADING · IDM"/>
+                                <TextBlock Style="{StaticResource Strong}" FontSize="16" Text="{Binding DlTitle}" Margin="0,4,0,0"/>
+                            </StackPanel>
+                        </DockPanel>
+                        <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Muted}" Text="{Binding DlCaption}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                        <ItemsControl ItemsSource="{Binding DlChunks}" Height="14" Margin="0,12,0,10" VerticalAlignment="Center">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <local:FillBar Value="{Binding Fill}" BarBrush="{Binding Color}" Margin="2,0" ToolTip="{Binding Tip}"/>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </DockPanel>
+                </Border>
+
+                <!-- Quick controls -->
+                <Border Grid.Row="4" Style="{StaticResource Card}" Padding="20,18">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Style="{StaticResource Section}" local:Ui.Spaced="QUICK CONTROLS" Margin="0,0,0,6"/>
+                        <Button DockPanel.Dock="Bottom" Style="{StaticResource Danger}" Content="Undo all changes" MinHeight="42" Click="Undo_Click"
+                                ToolTip="Stops Boost and Unblock, and puts DNS, connection priority and IDM back as they were" Margin="0,10,0,0"/>
+                        <StackPanel>
+                            <DockPanel Margin="0,10,0,10">
+                                <local:Switch DockPanel.Dock="Right" IsChecked="{Binding BoostOn}" AutomationProperties.Name="IDM Boost" ToolTip="Ctrl+Alt+B"/>
+                                <StackPanel><TextBlock Style="{StaticResource Strong}" Text="IDM Boost"/><TextBlock Style="{StaticResource Muted}" Text="{Binding BoostSub}"/></StackPanel>
+                            </DockPanel>
+                            <Border Height="1" Background="{StaticResource BorderBrush}"/>
+                            <DockPanel Margin="0,10,0,10">
+                                <local:Switch DockPanel.Dock="Right" IsChecked="{Binding DnsOn}" AutomationProperties.Name="Encrypted DNS"/>
+                                <StackPanel><TextBlock Style="{StaticResource Strong}" Text="Encrypted DNS"/><TextBlock Style="{StaticResource Muted}" Text="{Binding DnsSub}"/></StackPanel>
+                            </DockPanel>
+                            <Border Height="1" Background="{StaticResource BorderBrush}"/>
+                            <DockPanel Margin="0,10,0,10">
+                                <local:Switch DockPanel.Dock="Right" IsChecked="{Binding DpiOn}" AutomationProperties.Name="Unblock"/>
+                                <StackPanel><TextBlock Style="{StaticResource Strong}" Text="Unblock"/><TextBlock Style="{StaticResource Muted}" Text="{Binding DpiSub}"/></StackPanel>
+                            </DockPanel>
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
+                <!-- App routing preview -->
+                <Border Grid.Row="4" Grid.Column="2" Style="{StaticResource Card}" Padding="20,18">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Style="{StaticResource Section}" local:Ui.Spaced="APP ROUTING" Margin="0,0,0,8"/>
+                        <StackPanel DockPanel.Dock="Top" Visibility="{Binding HasNoApps, Converter={StaticResource Vis}}">
+                            <TextBlock Style="{StaticResource Body2}" Text="No apps yet. Add a game to keep it on LAN while downloads use Wi‑Fi."/>
+                            <Button Style="{StaticResource Soft}" Content="Add apps" HorizontalAlignment="Left" Margin="0,12,0,0" Click="GoRouting_Click"/>
+                        </StackPanel>
+                        <ItemsControl ItemsSource="{Binding TopApps}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="0,7">
+                                        <Border DockPanel.Dock="Right" Style="{StaticResource SegHost}" Background="{StaticResource BgBrush}" CornerRadius="10" Padding="3">
+                                            <StackPanel Orientation="Horizontal">
+                                                <RadioButton Style="{StaticResource SegLan}" Content="LAN" MinWidth="54" MinHeight="30" Padding="10,0" FontSize="12" local:Ui.Radius="7" IsChecked="{Binding IsLan}"/>
+                                                <RadioButton Style="{StaticResource SegWifi}" Content="Wi‑Fi" MinWidth="54" MinHeight="30" Padding="10,0" FontSize="12" local:Ui.Radius="7" IsChecked="{Binding IsWifi}"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Width="34" Height="34" CornerRadius="10" Background="{StaticResource LanTileBrush}" Margin="0,0,12,0">
+                                            <Grid>
+                                                <TextBlock Text="{Binding Initial}" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                           Visibility="{Binding HasIcon, Converter={StaticResource Vis}, ConverterParameter=Invert}"/>
+                                                <Image Source="{Binding Icon}" Width="22" Height="22" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                            </Grid>
+                                        </Border>
+                                        <TextBlock Style="{StaticResource Strong}" Text="{Binding Name}" VerticalAlignment="Center"/>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </DockPanel>
+                </Border>
+
+                <!-- Health -->
+                <Border Grid.Row="4" Grid.Column="4" Style="{StaticResource Card}" Padding="20,18">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Style="{StaticResource Section}" local:Ui.Spaced="HEALTH" Margin="0,0,0,4"/>
+                        <ItemsControl ItemsSource="{Binding Health}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="0,7,0,0" MinHeight="32">
+                                        <Border DockPanel.Dock="Left" Style="{StaticResource Badge}" Background="{Binding MarkBg}" Margin="0,0,10,0" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Mark}" Foreground="{Binding MarkBrush}" FontWeight="Bold" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <Button DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="{Binding FixText}" MinHeight="32" Padding="14,0" FontSize="12"
+                                                local:Ui.Radius="9" Click="Fix_Click" Visibility="{Binding HasFix, Converter={StaticResource Vis}}"/>
+                                        <TextBlock Text="{Binding Text}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text}"/>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </DockPanel>
+                </Border>
+            </Grid>
+        </ScrollViewer>
+    </Grid>
+</UserControl>
