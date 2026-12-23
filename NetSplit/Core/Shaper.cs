@@ -104,35 +104,8 @@ namespace NetSplit.Core
         private static delegate* unmanaged<IntPtr, int> _close;
         private static delegate* unmanaged<IntPtr, int, ulong, int> _setParam;
 
-        public static string Dir => Path.Combine(Store.ToolsDir, "windivert");
-
-        /// <summary>Folder with WinDivert.dll + WinDivert64.sys, copied from Zapret or GoodbyeDPI. Null if neither is here.</summary>
-        public static string? Find()
-        {
-            if (File.Exists(Path.Combine(Dir, "WinDivert.dll")) && File.Exists(Path.Combine(Dir, "WinDivert64.sys"))) return Dir;
-            try
-            {
-                var src = new List<string>();
-                var z = Path.Combine(Store.ToolsDir, "zapret");
-                if (Directory.Exists(z)) src.AddRange(Directory.GetFiles(z, "WinDivert.dll", SearchOption.AllDirectories));
-                var g = Path.Combine(Store.ToolsDir, "goodbyedpi");
-                if (Directory.Exists(g)) src.AddRange(Directory.GetFiles(g, "WinDivert.dll", SearchOption.AllDirectories)
-                                                         .Where(p => p.Contains("x86_64", StringComparison.OrdinalIgnoreCase)));
-                foreach (var dll in src)
-                {
-                    var d = Path.GetDirectoryName(dll)!;
-                    var sys = Path.Combine(d, "WinDivert64.sys");
-                    if (!File.Exists(sys)) continue;
-                    Directory.CreateDirectory(Dir);
-                    File.Copy(dll, Path.Combine(Dir, "WinDivert.dll"), true);
-                    File.Copy(sys, Path.Combine(Dir, "WinDivert64.sys"), true);
-                    Log.Write("Speed limits: WinDivert copied from " + d);
-                    return Dir;
-                }
-            }
-            catch (Exception ex) { Log.Write("Speed limits: could not copy WinDivert: " + ex.Message); }
-            return null;
-        }
+        /// <summary>Folder with the right WinDivert version, restored by itself if possible. Null = it must be downloaded.</summary>
+        public static string? Find() => Parts.FindWinDivert();
 
         private static void Load(string dir)
         {
@@ -502,7 +475,7 @@ namespace NetSplit.Core
 
         private static string Describe(int code) => code switch
         {
-            2 => "The WinDivert driver files are missing. Get them with the Fix button on the dashboard.",
+            2 => "The speed limit driver is missing. Press Fix all in Health (Command Center).",
             5 => "Speed limits need NetSplit to run as admin.",
             577 or 1275 => "Windows blocked the WinDivert driver (driver signature or security policy).",
             654 => "Another WinDivert version is loaded. Turn Unblock off, then try again.",

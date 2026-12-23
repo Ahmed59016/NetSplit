@@ -131,61 +131,87 @@ namespace NetSplit.Core
             return "Custom " + string.Join(", ", v4);
         }
 
-        public static async Task ApplyAsync(DnsProvider p, bool encrypted, IReadOnlyList<AdapterInfo> adapters, AppState st)
+        /// <summary>Runs off the UI thread; a switch takes well under a second unless the PowerShell fallback is needed.</summary>
+        public static Task ApplyAsync(DnsProvider p, bool encrypted, IReadOnlyList<AdapterInfo> adapters, AppState st) =>
+            Task.Run(() => ApplyCoreAsync(p, encrypted, adapters, st));
+
+        private static async Task ApplyCoreAsync(DnsProvider p, bool encrypted, IReadOnlyList<AdapterInfo> adapters, AppState st)
         {
             if (adapters.Count == 0) throw new InvalidOperationException("No LAN or Wi-Fi adapter found.");
+            var sw = System.Diagnostics.Stopwatch.StartNew();
             BackupServers(adapters, st);
             st.Save();
 
-            // Start from a clean slate so switching provider / turning encryption off leaves nothing behind.
-            await RevertDohAsync(st);
-
             bool doh = encrypted && IsWindows11 && !string.IsNullOrWhiteSpace(p.DohTemplate);
+            var ips = p.V4.Concat(p.V6).ToArray();
+            // Switching provider / turning encryption off leaves nothing behind. Entries the new provider uses stay.
+            await RevertDohAsync(st, doh ? ips : Array.Empty<string>());
+
             if (doh)
             {
                 await BackupDohGlobalAsync(p, st);
                 foreach (var a in adapters) BackupIfaceDoh(a.Id, p, st);
                 st.Save();
-
-                var sb = new StringBuilder();
-                foreach (var ip in p.V4.Concat(p.V6))
-                {
-                    var args = $"-ServerAddress {Shell.Q(ip)} -DohTemplate {Shell.Q(p.DohTemplate)} -AllowFallbackToUdp $false -AutoUpgrade $true";
-                    sb.AppendLine($"if (Get-DnsClientDohServerAddress -ServerAddress {Shell.Q(ip)} -ErrorAction SilentlyContinue) " +
-                                  $"{{ Set-DnsClientDohServerAddress {args} | Out-Null }} else {{ Add-DnsClientDohServerAddress {args} | Out-Null }}");
-                }
-                await Shell.PowerShellAsync(sb.ToString());
+                await WriteDohAsync(ips.Select(ip => new DohGlobalBackup { Ip = ip, Existed = true, Template = p.DohTemplate, AutoUpgrade = true, AllowFallback = false }).ToList());
                 foreach (var a in adapters) SetIfaceDoh(a.Id, p);
             }
 
-            var s = new StringBuilder(Shell.Prelude);
-            var v4 = string.Join(",", p.V4.Select(Shell.Q));
-            var v6 = string.Join(",", p.V6.Select(Shell.Q));
-            foreach (var a in adapters)
-            {
-                s.AppendLine($"$i = Get-Idx {Shell.Q(a.Id)}; if ($null -ne $i) {{");
-                if (p.V4.Length > 0)
-                    s.AppendLine($"  Set-DnsClientServerAddress -InterfaceIndex $i -ServerAddresses @({v4})");
-                if (p.V6.Length > 0)
-                    s.AppendLine($"  try {{ Set-DnsClientServerAddress -InterfaceIndex $i -ServerAddresses @({string.Join(",", p.V4.Concat(p.V6).Select(Shell.Q))}) }} catch {{ }}");
-                s.AppendLine("}");
-            }
-            s.AppendLine("Clear-DnsClientCache");
-            await Shell.PowerShellAsync(s.ToString());
-            Log.Write($"DNS set to {p.Name} (encrypted={doh}) on {string.Join(", ", adapters.Select(a => a.Name))}");
+            foreach (var a in adapters) await SetServersAsync(a.Id, p.V4, p.V6, throwIfMissing: false);
+            if (doh) foreach (var a in adapters) SetIfaceDoh(a.Id, p); // in case setting the servers cleared the flag
+            DnsNative.FlushCache();
+            Log.Write($"DNS set to {p.Name} (encrypted={doh}) on {string.Join(", ", adapters.Select(a => a.Name))} in {sw.ElapsedMilliseconds} ms");
         }
 
+        /// <summary>Servers for one adapter (none = automatic). IPv6 is optional: an adapter without it is fine.</summary>
+        private static async Task SetServersAsync(string guid, string[] v4, string[] v6, bool throwIfMissing)
+        {
+            bool ok4 = DnsNative.SetServers(guid, v4, false);
+            bool ok6 = DnsNative.SetServers(guid, v6, true);
+            if (ok4 && (ok6 || v6.Length > 0)) return;
+
+            Log.Write($"DNS: using PowerShell for {guid} (direct change: IPv4 {ok4}, IPv6 {ok6})");
+            var s = new StringBuilder(Shell.Prelude);
+            s.AppendLine($"$i = Get-Idx {Shell.Q(guid)}; if ($null -eq $i) {{ {(throwIfMissing ? "throw 'adapter is not on this PC right now'" : "exit 0")} }}");
+            s.AppendLine("Set-DnsClientServerAddress -InterfaceIndex $i -ResetServerAddresses");
+            if (v4.Length > 0)
+                s.AppendLine($"Set-DnsClientServerAddress -InterfaceIndex $i -ServerAddresses @({string.Join(",", v4.Select(Shell.Q))})");
+            if (v6.Length > 0)
+                s.AppendLine($"try {{ Set-DnsClientServerAddress -InterfaceIndex $i -ServerAddresses @({string.Join(",", v4.Concat(v6).Select(Shell.Q))}) }} catch {{ }}");
+            await Shell.PowerShellAsync(s.ToString());
+        }
+
+        /// <summary>Changes the encrypted-DNS table: all entries at once, with PowerShell for any that didn't take.</summary>
+        private static async Task WriteDohAsync(IReadOnlyList<DohGlobalBackup> entries)
+        {
+            var done = await Task.WhenAll(entries.Select(DnsNative.WriteDohAsync));
+            var rest = entries.Where((_, i) => !done[i]).ToList();
+            if (rest.Count == 0) return;
+            Log.Write("DNS: using PowerShell for the encrypted DNS table: " + string.Join(", ", rest.Select(r => r.Ip)));
+            var s = new StringBuilder();
+            foreach (var b in rest)
+            {
+                if (!b.Existed)
+                {
+                    s.AppendLine($"Remove-DnsClientDohServerAddress -ServerAddress {Shell.Q(b.Ip)} -Confirm:$false -ErrorAction SilentlyContinue | Out-Null");
+                    continue;
+                }
+                var args = $"-ServerAddress {Shell.Q(b.Ip)} -DohTemplate {Shell.Q(b.Template)} " +
+                           $"-AllowFallbackToUdp ${b.AllowFallback.ToString().ToLowerInvariant()} -AutoUpgrade ${b.AutoUpgrade.ToString().ToLowerInvariant()}";
+                s.AppendLine($"if (Get-DnsClientDohServerAddress -ServerAddress {Shell.Q(b.Ip)} -ErrorAction SilentlyContinue) " +
+                             $"{{ Set-DnsClientDohServerAddress {args} | Out-Null }} else {{ Add-DnsClientDohServerAddress {args} | Out-Null }}");
+            }
+            await Shell.PowerShellAsync(s.ToString());
+        }
         /// <summary>"Restore default": DNS back to automatic (DHCP) and NetSplit's DoH settings removed.</summary>
-        public static async Task ResetToDhcpAsync(IReadOnlyList<AdapterInfo> adapters, AppState st)
+        public static Task ResetToDhcpAsync(IReadOnlyList<AdapterInfo> adapters, AppState st) => Task.Run(() => ResetCoreAsync(adapters, st));
+
+        private static async Task ResetCoreAsync(IReadOnlyList<AdapterInfo> adapters, AppState st)
         {
             BackupServers(adapters, st);
             st.Save();
             await RevertDohAsync(st);
-            var s = new StringBuilder(Shell.Prelude);
-            foreach (var a in adapters)
-                s.AppendLine($"$i = Get-Idx {Shell.Q(a.Id)}; if ($null -ne $i) {{ Set-DnsClientServerAddress -InterfaceIndex $i -ResetServerAddresses }}");
-            s.AppendLine("Clear-DnsClientCache");
-            await Shell.PowerShellAsync(s.ToString());
+            foreach (var a in adapters) await SetServersAsync(a.Id, Array.Empty<string>(), Array.Empty<string>(), throwIfMissing: false);
+            DnsNative.FlushCache();
             // Adapters that were automatic to begin with are now exactly as they were.
             st.Dns.RemoveAll(b => b.V4 == "" && b.V6 == "" &&
                                   adapters.Any(a => a.Id.Equals(b.Guid, StringComparison.OrdinalIgnoreCase)));
@@ -202,19 +228,9 @@ namespace NetSplit.Core
 
             foreach (var b in st.Dns.ToList())
             {
-                var s = new StringBuilder(Shell.Prelude);
-                s.AppendLine($"$i = Get-Idx {Shell.Q(b.Guid)}; if ($null -eq $i) {{ throw 'adapter is not on this PC right now' }}");
-                s.AppendLine("Set-DnsClientServerAddress -InterfaceIndex $i -ResetServerAddresses");
-                var v4 = SplitList(b.V4);
-                var v6 = SplitList(b.V6);
-                if (v4.Length > 0)
-                    s.AppendLine($"Set-DnsClientServerAddress -InterfaceIndex $i -ServerAddresses @({string.Join(",", v4.Select(Shell.Q))})");
-                if (v6.Length > 0)
-                    s.AppendLine($"try {{ Set-DnsClientServerAddress -InterfaceIndex $i -ServerAddresses @({string.Join(",", v4.Concat(v6).Select(Shell.Q))}) }} catch {{ }}");
-                s.AppendLine("Clear-DnsClientCache");
                 try
                 {
-                    await Shell.PowerShellAsync(s.ToString());
+                    await SetServersAsync(b.Guid, SplitList(b.V4), SplitList(b.V6), throwIfMissing: true);
                     st.Dns.Remove(b);
                     st.Save();
                     Log.Write($"DNS restored for {b.Guid} (v4='{b.V4}', v6='{b.V6}')");
@@ -224,6 +240,7 @@ namespace NetSplit.Core
                     errors.Add($"DNS for adapter {b.Guid}: {ex.Message}");
                 }
             }
+            DnsNative.FlushCache();
             return errors;
         }
 
@@ -241,6 +258,8 @@ namespace NetSplit.Core
         private static async Task BackupDohGlobalAsync(DnsProvider p, AppState st)
         {
             var ips = p.V4.Concat(p.V6).Where(ip => !st.DohGlobal.Any(b => b.Ip == ip)).ToList();
+            foreach (var ip in ips.ToList())
+                if (DnsNative.ReadDoh(ip, out bool known) is { } now && known) { st.DohGlobal.Add(now); ips.Remove(ip); }
             if (ips.Count == 0) return;
             var script =
                 $"$r = @(); foreach ($ip in @({string.Join(",", ips.Select(Shell.Q))})) {{\n" +
@@ -291,9 +310,10 @@ namespace NetSplit.Core
             }
         }
 
-        private static async Task RevertDohAsync(AppState st)
+        /// <summary>Puts the encrypted-DNS settings back, except for servers in "keep".</summary>
+        private static async Task RevertDohAsync(AppState st, params string[] keep)
         {
-            foreach (var b in st.DohIface.ToList())
+            foreach (var b in st.DohIface.Where(x => !keep.Contains(x.Ip)).ToList())
             {
                 try
                 {
@@ -316,18 +336,10 @@ namespace NetSplit.Core
             }
             st.Save();
 
-            if (st.DohGlobal.Count == 0) return;
-            var s = new StringBuilder();
-            foreach (var b in st.DohGlobal)
-            {
-                if (b.Existed)
-                    s.AppendLine($"Set-DnsClientDohServerAddress -ServerAddress {Shell.Q(b.Ip)} -DohTemplate {Shell.Q(b.Template)} " +
-                                 $"-AllowFallbackToUdp ${b.AllowFallback.ToString().ToLowerInvariant()} -AutoUpgrade ${b.AutoUpgrade.ToString().ToLowerInvariant()} | Out-Null");
-                else
-                    s.AppendLine($"Remove-DnsClientDohServerAddress -ServerAddress {Shell.Q(b.Ip)} -Confirm:$false -ErrorAction SilentlyContinue | Out-Null");
-            }
-            await Shell.PowerShellAsync(s.ToString());
-            st.DohGlobal.Clear();
+            var back = st.DohGlobal.Where(x => !keep.Contains(x.Ip)).ToList();
+            if (back.Count == 0) return;
+            await WriteDohAsync(back);
+            st.DohGlobal.RemoveAll(back.Contains);
             st.Save();
         }
     }

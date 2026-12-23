@@ -106,51 +106,6 @@ namespace NetSplit.Core
             }
             Log.Write($"{_name} stopped");
         }
-
-        /// <summary>
-        /// Downloads the latest GoodbyeDPI release from its official GitHub page (ValdikSS/GoodbyeDPI)
-        /// into %LocalAppData%\NetSplit\tools\goodbyedpi and returns the path of the 64-bit goodbyedpi.exe.
-        /// </summary>
-        public static async Task<string> DownloadAsync(Action<string> progress)
-        {
-            using var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromMinutes(3) };
-            http.DefaultRequestHeaders.UserAgent.ParseAdd("NetSplit/3.0");
-            progress("Looking up the latest GoodbyeDPI release…");
-            var json = await http.GetStringAsync("https://api.github.com/repos/ValdikSS/GoodbyeDPI/releases/latest");
-            using var doc = System.Text.Json.JsonDocument.Parse(json);
-            string? url = null, name = null;
-            foreach (var a in doc.RootElement.GetProperty("assets").EnumerateArray())
-            {
-                var n = a.GetProperty("name").GetString() ?? "";
-                if (n.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) && n.StartsWith("goodbyedpi", StringComparison.OrdinalIgnoreCase))
-                {
-                    url = a.GetProperty("browser_download_url").GetString();
-                    name = n;
-                    break;
-                }
-            }
-            if (url == null || !url.StartsWith("https://github.com/ValdikSS/GoodbyeDPI/", StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException("Could not find the GoodbyeDPI download on GitHub.");
-
-            progress($"Downloading {name}…");
-            var dir = Path.Combine(Store.ToolsDir, "goodbyedpi");
-            Directory.CreateDirectory(Store.ToolsDir);
-            var zip = Path.Combine(Store.ToolsDir, "goodbyedpi-download.zip");
-            await using (var s = await http.GetStreamAsync(url))
-            await using (var f = File.Create(zip))
-                await s.CopyToAsync(f);
-
-            progress("Unpacking…");
-            if (Directory.Exists(dir)) Directory.Delete(dir, true);
-            System.IO.Compression.ZipFile.ExtractToDirectory(zip, dir);
-            File.Delete(zip);
-            var exe = Directory.GetFiles(dir, "goodbyedpi.exe", SearchOption.AllDirectories)
-                               .OrderByDescending(p => p.Contains("x86_64", StringComparison.OrdinalIgnoreCase))
-                               .FirstOrDefault()
-                      ?? throw new FileNotFoundException("The download did not contain goodbyedpi.exe.");
-            Log.Write($"GoodbyeDPI downloaded to {exe}");
-            return exe;
-        }
     }
 
     /// <summary>Launches an app through ForceBindIP, bound to one adapter's IPv4 address.</summary>
@@ -171,7 +126,8 @@ namespace NetSplit.Core
         {
             if (!File.Exists(appPath)) throw new FileNotFoundException($"App not found: {appPath}");
             var fb = ResolveForceBindIp(forceBindIp, appPath)
-                     ?? throw new FileNotFoundException("ForceBindIP not found. Set its path in Settings.");
+                     ?? throw new FileNotFoundException("ForceBindIP is missing. Press Fix all in Health (Command Center) to get it.");
+            if (!Parts.HasVcRuntime) throw new InvalidOperationException("The Visual C++ runtime is missing, so ForceBindIP can't start. Press Fix all in Health (Command Center) to get it.");
             var a = $"{ip} \"{appPath}\"" + (string.IsNullOrWhiteSpace(args) ? "" : " " + args);
             var psi = new ProcessStartInfo(fb, a)
             {
