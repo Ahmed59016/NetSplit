@@ -10,6 +10,7 @@ Use your **LAN cable** and your **Wi‑Fi** at the same time on Windows 10/11.
 - **Speed limits** – cap any app's download and upload speed.
 - **DNS** – fast, encrypted DNS (Cloudflare, Google, Quad9, AdGuard or your own).
 - **Unblock** – gets around ISP site blocks with Zapret or GoodbyeDPI, no VPN.
+- **Fix all** – if a file is missing or gets deleted, one button downloads and repairs it.
 - **Undo all** – one button puts every change back.
 
 ## Download
@@ -18,8 +19,8 @@ Go to **[Releases](../../releases/latest)**:
 
 | File | For |
 |---|---|
-| `NetSplit-3.1-Setup.exe` | Normal install. Adds Start menu shortcuts and an uninstaller, and installs Microsoft's .NET 8 Desktop Runtime if it's missing. |
-| `NetSplit-3.1-Portable.zip` | No install: extract and run `NetSplit.exe`. Settings stay in a `Data` folder next to it. Needs the .NET 8 Desktop Runtime. |
+| `NetSplit-3.2-Setup.exe` | Normal install. Adds Start menu shortcuts and an uninstaller. Microsoft's .NET 8 Desktop Runtime is included. |
+| `NetSplit-3.2-Portable.zip` | No install: extract and run `NetSplit.exe`. Settings stay in a `Data` folder next to it. Needs the .NET 8 Desktop Runtime. |
 
 NetSplit asks for administrator rights when it starts, because it changes connection priority, DNS and firewall rules.
 
@@ -57,8 +58,8 @@ The setup and the CHM packer are compiled with the C# compiler that ships with W
 
 ## Third-party tools
 
-NetSplit can download and use these separate projects; they're not part of this repository:
-[Zapret](https://github.com/bol-van/zapret), [GoodbyeDPI](https://github.com/ValdikSS/GoodbyeDPI), [WinDivert](https://github.com/basil00/WinDivert) and ForceBindIP.
+Included unmodified in [`setup-src/tools`](setup-src/tools), with their licences: [WinDivert](https://github.com/basil00/WinDivert) 2.2.2 (LGPLv3 / GPLv2) and [GoodbyeDPI](https://github.com/ValdikSS/GoodbyeDPI) 0.2.2 (Apache 2.0).
+Downloaded from their own sites when needed: [Zapret](https://github.com/bol-van/zapret), [ForceBindIP](https://r1ch.net/projects/forcebindip) and Microsoft's Visual C++ runtime.
 
 ## License
 

@@ -9,3 +9,5 @@ setup/
 
 # Local diagnostics (contain PC-specific paths)
 tools/diag-real.txt
+
+setup-src/redist/
