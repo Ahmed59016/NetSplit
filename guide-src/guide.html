@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NetSplit 3.1 – Getting started</title>
+<title>NetSplit 3.2 – Getting started</title>
 <style>
   /* Plain CSS on purpose: the same page is shown by browsers, by Windows Help (CHM) and printed to PDF. */
   html { background: #05070b; }
@@ -96,7 +96,7 @@
 <div class="wrap">
 
 <div class="hero">
-  <div class="eyebrow">● Getting started · Version 3.1</div>
+  <div class="eyebrow">● Getting started · Version 3.2</div>
   <h1><span class="logo"><svg width="40" height="40" viewBox="0 0 24 24"><g fill="none" stroke="#05070b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,6 10,6 14,12 10,18 4,18"/><line x1="20" y1="6" x2="14" y2="6"/><line x1="20" y1="18" x2="14" y2="18"/></g></svg></span>NetSplit</h1>
   <p class="lead">Use your <span class="lan">LAN cable</span> and your <span class="wifi">Wi‑Fi</span> at the same time. Download faster, keep games on the cable, block or slow down any app, and get around ISP blocks — all from one window.</p>
   <div class="split"></div>
@@ -142,15 +142,15 @@
 
 <h3>Setup (recommended)</h3>
 <ol class="steps">
-  <li>Run <code>NetSplit-3.1-Setup.exe</code> and allow the Windows prompt (it installs to <i>Program Files</i>).</li>
-  <li>Click <b>Install</b>. If the PC doesn't have Microsoft's <b>.NET 8 Desktop Runtime</b>, setup downloads it from Microsoft (about 55 MB) and installs it first.</li>
+  <li>Run <code>NetSplit-3.2-Setup.exe</code> and allow the Windows prompt (it installs to <i>Program Files</i>).</li>
+  <li>Click <b>Install</b>. Everything the main app needs is inside setup, including Microsoft's <b>.NET 8 Desktop Runtime</b>. At the end it downloads two small extras (ForceBindIP and the Visual C++ runtime) if the PC doesn't have them. No internet right now? Setup still finishes, and <b>Fix all</b> gets them later.</li>
   <li>Click <b>Finish</b>. NetSplit is in the Start menu and on the desktop, together with this help.</li>
 </ol>
-<p>For IT folks: <code>NetSplit-3.1-Setup.exe /S</code> installs silently.</p>
+<p>For IT folks: <code>NetSplit-3.2-Setup.exe /S</code> installs silently.</p>
 
 <h3>Portable zip</h3>
 <ol class="steps">
-  <li>Extract <code>NetSplit-3.1-Portable.zip</code> anywhere, for example a USB stick or <code>D:\Tools\NetSplit</code>.</li>
+  <li>Extract <code>NetSplit-3.2-Portable.zip</code> anywhere, for example a USB stick or <code>D:\Tools\NetSplit</code>.</li>
   <li>Double-click <code>NetSplit.exe</code> and allow the Windows prompt.</li>
 </ol>
 <p>The portable copy keeps its settings in a <code>Data</code> folder next to the exe (because of the file <code>NetSplit.portable</code>). It doesn't touch the Start menu or the Apps list.</p>
@@ -185,7 +185,7 @@
   <li><b>Now downloading · IDM</b>: while Boost is on, each IDM download and the link it uses.</li>
   <li><b>Quick controls</b>: switch IDM Boost, Encrypted DNS and Unblock on or off.</li>
   <li><b>App routing</b>: your apps and their link. Click LAN or Wi‑Fi to switch.</li>
-  <li><b>Health</b>: anything that needs attention, with a <b>Fix</b> button when NetSplit can fix it for you.</li>
+  <li><b>Health</b>: anything that needs attention, with a <b>Fix</b> button when NetSplit can fix it for you. If a file NetSplit needs is missing or was deleted, it says <i>Missing: …</i>: press <b>Fix all</b>.</li>
   <li><b>Turn all off</b> (top) pauses everything; press it again to turn it all back on.</li>
 </ul>
 <p>The icons on the left switch pages: Command Center, App routing, Boost, DNS, Unblock and, at the bottom, Settings.</p>
@@ -265,7 +265,7 @@
   <li>Leave a box empty for no limit in that direction. The buttons fill in common download speeds.</li>
   <li><b>No limit</b> removes the limit.</li>
 </ul>
-<div class="note"><b class="t">First time?</b> Speed limits use the WinDivert network driver (the same one Unblock uses). If it isn't on the PC yet, Health shows <i>"Speed limits need the WinDivert driver"</i>: press <b>Get it</b>.</div>
+<div class="note"><b class="t">Nothing to install.</b> The network driver for speed limits (WinDivert) comes with NetSplit. If it gets deleted or damaged, NetSplit puts it back by itself.</div>
 <p>IDM is special: its limit works while Boost is off. With Boost on, IDM's downloads go through Boost and aren't limited; use IDM's own speed limiter then. Tested results: 0.5 MB/s limit → 0.49 MB/s, 5 MB/s → 4.86 MB/s, 1 MB/s upload → 1.04 MB/s.</p>
 
 <!-- ============================================================== -->
@@ -278,6 +278,7 @@
   <li><b>Encrypted DNS</b> (DNS-over-HTTPS) works best on Windows 11.</li>
   <li><b>Custom</b>: type your own servers and, optionally, their https address.</li>
   <li><b>Restore default</b> gives DNS back to your router.</li>
+  <li>If Windows or a VPN changes your DNS, Health says so: press <b>Fix</b>.</li>
 </ul>
 <p>Changing DNS doesn't change your IP address or location.</p>
 
@@ -288,7 +289,7 @@
 <p class="cap">Unblock with Zapret.</p>
 <ol class="steps">
   <li>Choose the engine at the top right. Zapret is recommended.</li>
-  <li>The first time, press <b>Download Zapret for me</b>.</li>
+  <li>GoodbyeDPI comes with NetSplit. For Zapret, press <b>Download Zapret for me</b> the first time.</li>
   <li>Pick a mode: start with <b>Recommended</b>. If a site or game misbehaves, try <b>Compatible</b>, then <b>Light</b>.</li>
   <li>Click the big power button.</li>
 </ol>
@@ -301,7 +302,7 @@
 <table>
   <tr><th>Setting</th><th>What it does</th></tr>
   <tr><td>Connections</td><td>Which adapter is LAN and which is Wi‑Fi. Auto-detect is right for almost everyone.</td></tr>
-  <tr><td>Tools</td><td>Where ForceBindIP, GoodbyeDPI and Zapret are. <b>Install</b> gets a missing one.</td></tr>
+  <tr><td>Tools</td><td>The parts NetSplit uses and where they are. <b>Repair</b> checks them all and gets whatever is missing or damaged.</td></tr>
   <tr><td>Start with Windows</td><td>Starts NetSplit at sign-in, as admin, with no prompt.</td></tr>
   <tr><td>Start in the tray</td><td>No window at start-up; NetSplit waits in the tray.</td></tr>
   <tr><td>Pause animations in games</td><td>NetSplit does no screen work while a full-screen game runs.</td></tr>
@@ -337,15 +338,17 @@
 <p>Check the cable, and that the Ethernet adapter is enabled in <b>Settings → Network &amp; internet → Advanced network settings</b>. If you have several adapters, choose the right one in NetSplit's Settings → Connections.</p>
 <h3>An app is blocked and shouldn't be</h3>
 <p>Set it to LAN or Wi‑Fi without the lock, remove it from the list, or press <b>Undo all</b>. NetSplit's firewall rules are named <i>NetSplit · …</i> in Windows Defender Firewall, if you want to check them.</p>
+<h3>"Missing: …", or a message about a missing .dll</h3>
+<p>Press <b>Fix all</b> in Health, or <b>Repair</b> in Settings → Tools. NetSplit downloads each part from its official site and checks it before using it. If a part keeps disappearing, your antivirus is removing it: allow NetSplit's folder there, then press Repair again.</p>
 <h3>A speed limit does nothing</h3>
-<p>Look at Health: the WinDivert driver may be missing (press <b>Get it</b>) or blocked by antivirus. Limits count per app name, so all copies of the app share one limit.</p>
+<p>Look at Health: the speed limit driver may be blocked by antivirus. Limits count per app name, so all copies of the app share one limit.</p>
 <h3>A website stopped working after Unblock</h3>
 <p>Try mode <b>Compatible</b> or <b>Light</b>, or remove the site from Zapret's list.</p>
 <h3>Where is the log?</h3>
 <p>Settings → Settings &amp; logs → <b>Open folder</b>, file <code>netsplit.log</code>. In the portable copy it's in the <code>Data</code> folder.</p>
 
-<div class="foot">NetSplit 3.1 · Windows 10 and 11 (64-bit) · needs the .NET 8 Desktop Runtime.<br>
-Zapret, GoodbyeDPI, WinDivert and ForceBindIP are separate open-source or freeware tools, downloaded from their own projects.</div>
+<div class="foot">NetSplit 3.2 · Windows 10 and 11 (64-bit) · needs the .NET 8 Desktop Runtime.<br>
+Zapret, GoodbyeDPI, WinDivert and ForceBindIP are separate open-source or freeware tools. WinDivert and GoodbyeDPI come with NetSplit (licences in its <i>tools</i> folder); the others are downloaded from their own sites.</div>
 </div>
 </body>
 </html>
