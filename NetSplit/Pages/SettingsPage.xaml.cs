@@ -17,7 +17,8 @@ namespace NetSplit.Pages
         {
             var name = (string)((FrameworkElement)sender).Tag;
             bool ok = ((FrameworkElement)sender).DataContext is ToolVm { Ok: true };
-            if (name == "GoodbyeDPI")
+            if (name == "Speed limit driver" || (name == "ForceBindIP" && !ok)) await C.RepairAsync();
+            else if (name == "GoodbyeDPI")
             {
                 if (ok)
                 {
@@ -37,16 +38,12 @@ namespace NetSplit.Pages
             }
             else
             {
-                if (!ok)
-                {
-                    var found = Win32.FindForceBindIp();
-                    if (found != null) { C.ForceBindIpPath = found; C.Info("Found ForceBindIP at " + found); return; }
-                    C.OpenForceBindIpPage();
-                }
                 var p = PickExe("Pick ForceBindIP.exe", "ForceBindIP|ForceBindIP*.exe|Programs (*.exe)|*.exe", C.ForceBindIpPath);
                 if (p != null) C.ForceBindIpPath = p;
             }
         }
+
+        private async void Repair_Click(object sender, RoutedEventArgs e) => await C.RepairAsync();
 
         private string? PickExe(string title, string filter, string current)
         {
