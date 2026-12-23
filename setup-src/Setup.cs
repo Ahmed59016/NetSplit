@@ -22,14 +22,14 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("NetSplit Setup")]
 [assembly: AssemblyProduct("NetSplit")]
-[assembly: AssemblyFileVersion("3.1.0.0")]
-[assembly: AssemblyVersion("3.1.0.0")]
+[assembly: AssemblyFileVersion("3.2.0.0")]
+[assembly: AssemblyVersion("3.2.0.0")]
 
 namespace NetSplitSetup
 {
     internal static class Program
     {
-        public const string Version = "3.1.0";
+        public const string Version = "3.2.0";
         public const string AppName = "NetSplit";
         public const string UninstallKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\NetSplit";
         public const string RuntimeUrl = "https://aka.ms/dotnet/8.0/windowsdesktop-runtime-win-x64.exe";
@@ -160,7 +160,15 @@ namespace NetSplitSetup
         }
 
         /// <summary>Files carried inside the setup exe: resource name = file name in the install folder.</summary>
-        public static readonly string[] Payload = { "NetSplit.exe", "README.md", "NetSplit Help.chm", "NetSplit Guide.pdf", "NetSplit Guide.html" };
+        public static readonly string[] Payload = ReadPayload();
+        private const string RuntimeResource = "dotnet-runtime.exe";
+
+        /// <summary>The list is in setup and in the small uninstall.exe, so both know every installed file.</summary>
+        private static string[] ReadPayload()
+        {
+            using (var r = new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream("payload.txt")))
+                return r.ReadToEnd().Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+        }
 
         /// <summary>True when a .NET Desktop Runtime 8 or newer (x64) is installed.</summary>
         public static bool HasRuntime()
@@ -190,7 +198,6 @@ namespace NetSplitSetup
 
             if (!HasRuntime())
             {
-                report(5, "Downloading the .NET 8 Desktop Runtime from Microsoft…");
                 InstallRuntime(report);
                 if (!HasRuntime()) throw new Exception("The .NET 8 Desktop Runtime did not install. Install it from https://dotnet.microsoft.com/download/dotnet/8.0 and run setup again.");
             }
@@ -205,12 +212,10 @@ namespace NetSplitSetup
             {
                 using (var s = asm.GetManifestResourceStream(name))
                 {
-                    if (s == null) continue;
-                    string target = Path.Combine(dir, name);
-                    using (var f = File.Create(target)) s.CopyTo(f);
+                    if (s == null) throw new Exception("Setup is damaged (" + name + " is missing in it). Download it again.");
+                    WriteFile(s, Path.Combine(dir, name)); // name can include a folder: tools\windivert\...
                 }
             }
-            File.Copy(asm.Location, Path.Combine(dir, "uninstall.exe"), true);
             string exe = Path.Combine(dir, "NetSplit.exe");
 
             report(85, "Creating shortcuts…");
@@ -229,7 +234,7 @@ namespace NetSplitSetup
             using (var k = hklm.CreateSubKey(Program.UninstallKey))
             {
                 long kb = 0;
-                foreach (var f in Directory.GetFiles(dir)) kb += new FileInfo(f).Length / 1024;
+                foreach (var f in Directory.GetFiles(dir, "*", SearchOption.AllDirectories)) kb += new FileInfo(f).Length / 1024;
                 k.SetValue("DisplayName", "NetSplit");
                 k.SetValue("DisplayVersion", Program.Version);
                 k.SetValue("Publisher", "NetSplit");
@@ -242,13 +247,54 @@ namespace NetSplitSetup
                 k.SetValue("NoRepair", 1, RegistryValueKind.DWord);
                 k.SetValue("InstallDate", DateTime.Now.ToString("yyyyMMdd"));
             }
+            // ForceBindIP and the Visual C++ runtime aren't inside setup, so NetSplit fetches them now if needed.
+            // No internet? Setup still succeeds: NetSplit shows "Missing" with a Fix all button.
+            report(97, "Getting the last parts (ForceBindIP, Visual C++ runtime)…");
+            try
+            {
+                using (var p = Process.Start(new ProcessStartInfo(exe, "--repair") { UseShellExecute = false, WorkingDirectory = dir }))
+                {
+                    if (!p.WaitForExit(240000)) { try { p.Kill(); } catch { } Log("--repair: timeout"); }
+                    else Log("--repair exit code " + p.ExitCode);
+                }
+            }
+            catch (Exception ex) { Log("--repair: " + ex.Message); }
             report(100, "Done");
             Log("Install finished");
+        }
+
+        /// <summary>Writes a file unless the same one is there already (Windows may be using the driver file).</summary>
+        private static void WriteFile(Stream s, string target)
+        {
+            var ms = new MemoryStream();
+            s.CopyTo(ms);
+            byte[] data = ms.ToArray();
+            if (File.Exists(target) && new FileInfo(target).Length == data.Length)
+            {
+                byte[] old = null;
+                try { old = File.ReadAllBytes(target); } catch { }
+                int i = 0;
+                while (old != null && i < data.Length && old[i] == data[i]) i++;
+                if (i == data.Length) return;
+            }
+            Directory.CreateDirectory(Path.GetDirectoryName(target));
+            File.WriteAllBytes(target, data);
         }
 
         private static void InstallRuntime(Action<int, string> report)
         {
             string file = Path.Combine(Path.GetTempPath(), "windowsdesktop-runtime-8-win-x64.exe");
+            using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream(RuntimeResource))
+            {
+                if (s != null) using (var f = File.Create(file)) s.CopyTo(f);
+                else DownloadRuntime(file, report);
+            }
+            RunRuntimeSetup(file, report);
+        }
+
+        private static void DownloadRuntime(string file, Action<int, string> report)
+        {
+            report(5, "Downloading the .NET 8 Desktop Runtime from Microsoft…");
             var req = (HttpWebRequest)WebRequest.Create(Program.RuntimeUrl);
             req.UserAgent = "NetSplit-Setup/" + Program.Version;
             req.Timeout = 60000;
@@ -274,11 +320,15 @@ namespace NetSplitSetup
                     }
                 }
             }
+        }
+
+        private static void RunRuntimeSetup(string file, Action<int, string> report)
+        {
             // Only run it if Windows confirms it is signed by Microsoft.
             if (!Trust.IsSignedByMicrosoft(file))
             {
                 try { File.Delete(file); } catch { }
-                throw new Exception("The downloaded .NET installer is not signed by Microsoft, so it was not run.");
+                throw new Exception("The .NET installer is not signed by Microsoft, so it was not run.");
             }
             report(42, "Installing the .NET 8 Desktop Runtime (this can take a minute)…");
             using (var p = Process.Start(new ProcessStartInfo(file, "/install /quiet /norestart") { UseShellExecute = false, CreateNoWindow = true }))
@@ -294,17 +344,19 @@ namespace NetSplitSetup
         /// <summary>Ends NetSplit if it runs from this folder (it would lock its files).</summary>
         public static void StopApp(string dir)
         {
-            foreach (var p in Process.GetProcessesByName("NetSplit"))
+            var all = new List<Process>(Process.GetProcessesByName("NetSplit"));
+            all.AddRange(Process.GetProcessesByName("goodbyedpi")); // started by NetSplit from tools\goodbyedpi
+            foreach (var p in all)
             {
                 try
                 {
                     string path = null;
                     try { path = p.MainModule.FileName; } catch { }
-                    if (path != null && Path.GetDirectoryName(path).Equals(dir.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase))
+                    if (path != null && path.StartsWith(dir.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase))
                     {
                         p.Kill();
                         p.WaitForExit(5000);
-                        Log("Closed running NetSplit (pid " + p.Id + ")");
+                        Log("Closed " + Path.GetFileName(path) + " (pid " + p.Id + ")");
                     }
                 }
                 catch { }
@@ -376,7 +428,8 @@ namespace NetSplitSetup
             catch { }
 
             foreach (var name in Installer.Payload) TryDelete(Path.Combine(dir, name));
-            TryDelete(Path.Combine(dir, "uninstall.exe"));
+            foreach (var sub in new[] { @"tools\windivert", @"tools\goodbyedpi", "tools" })
+                try { Directory.Delete(Path.Combine(dir, sub)); } catch { } // only if empty
             try { if (Directory.Exists(dir) && Directory.GetFileSystemEntries(dir).Length == 0) Directory.Delete(dir); } catch { }
             try { if (Directory.Exists(Installer.StartMenu)) Directory.Delete(Installer.StartMenu, true); } catch { }
             TryDelete(Installer.Desktop);
@@ -424,7 +477,8 @@ namespace NetSplitSetup
         {
             if (Directory.Exists(path))
             {
-                foreach (var f in Directory.GetFiles(path)) MoveFileEx(f, null, 4);
+                foreach (var f in Installer.Payload) MoveFileEx(Path.Combine(path, f), null, 4);
+                foreach (var sub in new[] { @"tools\windivert", @"tools\goodbyedpi", "tools" }) MoveFileEx(Path.Combine(path, sub), null, 4);
             }
             MoveFileEx(path, null, 4); // MOVEFILE_DELAY_UNTIL_REBOOT
         }
@@ -544,7 +598,7 @@ namespace NetSplitSetup
             bool hasRuntime = Installer.HasRuntime();
             _runtimeNote.Text = hasRuntime
                 ? "✓  .NET 8 Desktop Runtime found."
-                : "The .NET 8 Desktop Runtime (about 55 MB, from Microsoft) is downloaded and installed first.";
+                : "Microsoft's .NET 8 Desktop Runtime is included and gets installed first.";
             _runtimeNote.ForeColor = hasRuntime ? Color.FromArgb(91, 228, 155) : Program.Muted;
             _runtimeNote.SetBounds(0, 166, 536, 40);
             _options.Controls.Add(_runtimeNote);
