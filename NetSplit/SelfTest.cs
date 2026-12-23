@@ -32,6 +32,9 @@ namespace NetSplit
                 else if (extra.Contains("air")) await AirTest(); // no admin needed
                 else if (extra.Contains("zapret")) await ZapretTest();
                 else if (extra.Contains("access")) await AccessTest(); // admin: firewall rules + speed limits
+                else if (extra.Contains("limits")) await AccessTest(firewall: false); // admin: speed limits only
+                else if (extra.Contains("parts")) await PartsTest(); // no admin; use a portable copy, it deletes and restores tools
+                else if (extra.Contains("dns")) await Run(dnsOnly: true); // admin: DNS only
                 else await Run();
             }
             catch (Exception ex) { Check(false, "unexpected error: " + ex); }
@@ -53,7 +56,7 @@ namespace NetSplit
             return (r.ExitCode, (r.Out + " " + r.Err).Trim());
         }
 
-        private static async Task AccessTest()
+        private static async Task AccessTest(bool firewall = true)
         {
             var all = Adapters.Scan();
             var lan = Adapters.Pick(all, null, false);
@@ -68,6 +71,8 @@ namespace NetSplit
 
             try
             {
+                if (firewall)
+                {
                 Check(AppFirewall.Enabled(), "Windows Firewall is on");
                 var (code, _) = await Curl(exe, $"-o NUL {trace}", 15);
                 Check(code == 0, "test app reaches the internet before any rule");
@@ -99,6 +104,7 @@ namespace NetSplit
                 await Task.Delay(500);
                 (code, _) = await Curl(exe, $"-o NUL {trace}", 15);
                 Check(removed == 2 && code == 0, $"rules removed ({removed}), test app online again");
+                }
 
                 // Speed limits
                 const string down = "https://speed.cloudflare.com/__down?bytes=25000000";
@@ -139,12 +145,51 @@ namespace NetSplit
             }
             finally
             {
-                try { AppFirewall.Sync(Array.Empty<AppFirewall.Want>(), TestGroup); } catch { }
+                if (firewall) try { AppFirewall.Sync(Array.Empty<AppFirewall.Want>(), TestGroup); } catch { }
                 try { Directory.Delete(dir, true); } catch { }
             }
         }
 
-        private static async Task Run()
+        /// <summary>Missing, damaged and wrong-version parts are restored or downloaded.</summary>
+        private static async Task PartsTest()
+        {
+            if (!Store.Portable) { Check(false, "run this from a portable copy, so your own tools stay as they are"); return; }
+            void Say(string m) => Line("  " + m);
+            var shipped = Path.Combine(AppContext.BaseDirectory, "tools");
+            bool hasShipped = Directory.Exists(shipped);
+            Line($"shipped parts: {hasShipped}   VC++ runtime: {Parts.HasVcRuntime}");
+            if (Directory.Exists(Store.ToolsDir)) Directory.Delete(Store.ToolsDir, true);
+
+            if (hasShipped)
+            {
+                Check(Parts.FindWinDivert() == Parts.WinDivertDir, "clean PC: speed limit driver is there without a download");
+                Check(Parts.GoodbyeReady(Parts.FindGoodbye()), "clean PC: GoodbyeDPI is there without a download");
+                File.Copy(Path.Combine(shipped, "goodbyedpi", "WinDivert.dll"), Path.Combine(Parts.WinDivertDir, "WinDivert.dll"), true);
+                Check(Parts.FindWinDivert() != null, "wrong driver version (1.4, what \"Get it\" used to install) is replaced by itself");
+                File.Delete(Path.Combine(Parts.WinDivertDir, "WinDivert64.sys"));
+                Check(Parts.FindWinDivert() != null && File.Exists(Path.Combine(Parts.WinDivertDir, "WinDivert64.sys")), "deleted driver file is restored by itself");
+                var aside = shipped + ".aside";
+                Directory.Move(shipped, aside);
+                try { await Download(); } finally { Directory.Move(aside, shipped); }
+            }
+            else await Download();
+
+            async Task Download()
+            {
+                if (Directory.Exists(Store.ToolsDir)) Directory.Delete(Store.ToolsDir, true);
+                Check(Parts.FindWinDivert() == null && Parts.FindGoodbye() == null, "with every copy gone, the parts are reported missing");
+                var errors = await Parts.RepairAsync(Say);
+                Check(errors.Count == 0, "repair ran without errors " + string.Join("; ", errors));
+                Check(Parts.FindWinDivert() != null && Parts.GoodbyeReady(Parts.FindGoodbye()), "repair downloaded the driver and GoodbyeDPI (checksums OK)");
+                var fb = await Parts.GetForceBindAsync(Say, ownCopy: true);
+                Check(Parts.ForceBindReady(fb), "ForceBindIP downloaded (checksums OK)");
+            }
+            var ps = Path.Combine(Environment.SystemDirectory, "vcruntime140.dll");
+            Check(!File.Exists(ps) || Trust.IsSignedByMicrosoft(ps), "a Microsoft-signed file passes the signature check");
+            Check(!Trust.IsSignedByMicrosoft(Path.Combine(Parts.WinDivertDir, "WinDivert.dll")), "an unsigned file fails the signature check");
+        }
+
+        private static async Task Run(bool dnsOnly = false)
         {
             var all = Adapters.Scan();
             var lan = Adapters.Pick(all, null, false);
@@ -169,7 +214,9 @@ namespace NetSplit
                 var p = DnsService.Get(provider);
                 try
                 {
+                    var sw = System.Diagnostics.Stopwatch.StartNew();
                     await DnsService.ApplyAsync(p, true, targets, st);
+                    Line($"  switching to {provider} took {sw.ElapsedMilliseconds} ms");
                     foreach (var a in targets)
                     {
                         var v4 = DnsService.ReadNameServer(a.Id);
@@ -241,6 +288,8 @@ namespace NetSplit
             var ce = await DnsService.RestoreAsync(st);
             Check(ce.Count == 0 && targets.All(a => Norm(DnsService.ReadNameServer(a.Id)) == Norm(before[a.Id].v4)) && SameDoh(await DohTable(), dohBefore),
                   "Undo after custom DNS puts DNS and the DoH table back");
+
+            if (dnsOnly) return;
 
             // ---------- IDM auto-configure (HKCU\Software\DownloadManager) ----------
             if (IdmConfig.Installed)

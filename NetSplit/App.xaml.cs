@@ -64,6 +64,14 @@ namespace NetSplit
                 return;
             }
 
+            // Used by setup: gets the parts that can't be shipped with NetSplit. Settings aren't touched.
+            if (args.Length >= 1 && args[0].Equals("--repair", StringComparison.OrdinalIgnoreCase))
+            {
+                var problems = await Task.Run(() => Parts.RepairAsync(m => Log.Write("Repair: " + m)));
+                Shutdown(problems.Count == 0 ? 0 : 1);
+                return;
+            }
+
             if (args.Length >= 2 && args[0].Equals("--snap", StringComparison.OrdinalIgnoreCase))
             {
                 await Snapshot(args[1]);

@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -9,7 +9,7 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <AssemblyName>NetSplit</AssemblyName>
     <RootNamespace>NetSplit</RootNamespace>
-    <Version>3.1.0</Version>
+    <Version>3.2.0</Version>
     <Product>NetSplit</Product>
     <!-- Performance: workstation GC without the background GC thread, smaller heap when idle in the tray. -->
     <ServerGarbageCollection>false</ServerGarbageCollection>

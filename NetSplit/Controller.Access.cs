@@ -118,35 +118,61 @@ namespace NetSplit
                 items.Add(new HealthItem { Ok = true, Text = $"App rules active ({Apps.Count(a => a.Blocked || a.Only)})" });
 
             bool wantLimits = Apps.Any(a => a.HasLimit && !a.Blocked && !IsIdm(a));
-            if (wantLimits && Shaper.Find() == null)
-                items.Add(new HealthItem
-                {
-                    Text = "Speed limits need the WinDivert driver",
-                    FixText = "Get it",
-                    Fix = GetWinDivertAsync,
-                });
+            if (wantLimits && Shaper.Find() == null) { } // listed under "Missing" (PartsHealth)
             else if (_limitProblem != null)
                 items.Add(new HealthItem { Text = _limitProblem, FixText = "Retry", Fix = async () => { _limitKey = "?"; SyncAccess(); await Task.CompletedTask; } });
             else if (wantLimits && _shaper.Running)
                 items.Add(new HealthItem { Ok = true, Text = "Speed limits on" });
         }
 
-        /// <summary>WinDivert comes with GoodbyeDPI (official GitHub release); NetSplit keeps its own copy of the driver.</summary>
-        private async Task GetWinDivertAsync()
+        // ---------- missing parts ----------
+
+        private bool ForceBindOk => Parts.ForceBindReady(S.ForceBindIpPath);
+        private bool DpiEngineOk => IsZapret ? File.Exists(S.ZapretPath) : Parts.GoodbyeReady(S.GoodbyeDpiPath);
+
+        /// <summary>Points NetSplit at parts that are already on this PC (shipped with it, or installed before).</summary>
+        private void FindParts()
         {
-            try
-            {
-                Info("Downloading the WinDivert driver (part of GoodbyeDPI)…");
-                var exe = await GoodbyeDpi.DownloadAsync(m => Ui(() => Info(m)));
-                if (string.IsNullOrEmpty(S.GoodbyeDpiPath) || !File.Exists(S.GoodbyeDpiPath)) GoodbyeDpiPath = exe;
-                if (Shaper.Find() == null) throw new FileNotFoundException("The GoodbyeDPI download did not contain WinDivert.");
-                Info("WinDivert is ready. Speed limits are starting.");
-                _limitKey = "?";
-                SyncAccess();
-            }
-            catch (Exception ex) { Error("Could not get WinDivert: " + ex.Message); }
+            if (!Parts.GoodbyeReady(S.GoodbyeDpiPath) && Parts.FindGoodbye() is { } g) S.GoodbyeDpiPath = g;
+            if (!ForceBindOk && Win32.FindForceBindIp() is { } f && Parts.ForceBindReady(f)) S.ForceBindIpPath = f;
+            if (!File.Exists(S.ZapretPath) && Zapret.FindInstalled() is { } z) S.ZapretPath = z;
         }
 
+        /// <summary>One Health row for everything that is missing, with one button that gets it all.</summary>
+        private void PartsHealth(List<HealthItem> items)
+        {
+            var missing = new List<string>();
+            if (Shaper.Find() == null) missing.Add("speed limit driver");
+            if (Apps.Count > 0 && !ForceBindOk) missing.Add("ForceBindIP");
+            if (Apps.Count > 0 && !Parts.HasVcRuntime) missing.Add("Visual C++ runtime");
+            if (!DpiEngineOk && (!IsZapret || S.DpiEnabled || S.MasterMemory[2])) missing.Add(DpiEngineName);
+            if (missing.Count > 0)
+                items.Add(new HealthItem { Text = "Missing: " + string.Join(", ", missing), FixText = "Fix all", Fix = RepairAsync });
+        }
+
+        /// <summary>"Fix all" / "Repair": gets every missing part, then puts it to use.</summary>
+        public async Task RepairAsync()
+        {
+            var errors = new List<string>();
+            await RunGated(async () =>
+            {
+                Info("Checking NetSplit's parts…");
+                errors = await Task.Run(() => Parts.RepairAsync(m => Ui(() => Info(m))));
+                FindParts();
+                SaveSettings();
+            });
+            if (IsZapret && !DpiEngineOk && (S.DpiEnabled || S.MasterMemory[2]))
+            {
+                await DownloadZapretAsync(); // asks about Defender when that blocks it
+                if (!DpiEngineOk) errors.Add("Zapret: not installed, see the Unblock page");
+            }
+            _limitKey = "?";
+            SyncAccess();
+            Raise(nameof(Tools), nameof(ForceBindIpPath));
+            RaiseDpi();
+            if (errors.Count == 0) Info("All parts are in place. Nothing is missing.");
+            else Error("Some parts are still missing. " + string.Join("; ", errors) + ".");
+        }
         /// <summary>Undo all: removes every NetSplit firewall rule and all limits.</summary>
         private async Task UndoAccessAsync(List<string> errors)
         {

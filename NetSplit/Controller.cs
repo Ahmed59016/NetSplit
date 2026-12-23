@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -71,13 +71,8 @@ namespace NetSplit
             if (S.ProxyPort is < 1 or > 65535) S.ProxyPort = 1080;
             if (S.MasterMemory is not { Length: 3 }) S.MasterMemory = new[] { true, true, false };
             if (string.IsNullOrWhiteSpace(S.DpiMode)) S.DpiMode = "Recommended";
-            if (!File.Exists(S.ZapretPath) && Zapret.FindInstalled() is { } zapretExe) S.ZapretPath = zapretExe;
+            FindParts();
             WatchZapretSites();
-            if (string.IsNullOrWhiteSpace(S.ForceBindIpPath) || !File.Exists(S.ForceBindIpPath))
-            {
-                var found = Win32.FindForceBindIp();
-                if (found != null) S.ForceBindIpPath = found;
-            }
             Anim.Enabled = S.Animations;
 
             Proxy = new Socks5Proxy(r => r == Route.Lan ? _lanBind : r == Route.Wifi ? _wifiBind : null)
@@ -110,7 +105,7 @@ namespace NetSplit
             _smartTimer = new Timer(_ => SmartTick(), null, Timeout.Infinite, Timeout.Infinite);
             _gameTimer = new Timer(_ => GameTick(), null, Timeout.Infinite, Timeout.Infinite);
             RestartGameWatch();
-            AddActivity("NetSplit 3.1 started", Palette.Lan);
+            AddActivity("NetSplit 3.2 started", Palette.Lan);
         }
 
         public async Task StartupAsync()
@@ -922,6 +917,7 @@ namespace NetSplit
             {
                 var adapters = DnsAdapters();
                 var p = CurrentProvider();
+                Info($"Switching DNS to {(p.Name == "Custom" ? p.Primary : p.Name)}…");
                 await DnsService.ApplyAsync(p, S.EncryptedDns, adapters, St);
                 S.DnsActive = true;
                 SaveSettings();
@@ -942,6 +938,14 @@ namespace NetSplit
                 Info("DNS set back to automatic (from your router).");
             });
             RaiseDns();
+        }
+
+        /// <summary>Name of a connected adapter whose DNS was changed outside NetSplit (Windows, a VPN, a new adapter), or null.</summary>
+        private string? DnsDrifted()
+        {
+            var want = CurrentProvider().V4.FirstOrDefault();
+            return new[] { _lan, _wifi }.FirstOrDefault(a => a is { Usable: true } && want != null
+                       && !DnsService.SplitList(DnsService.ReadNameServer(a.Id)).Contains(want))?.Name;
         }
 
         private List<AdapterInfo> DnsAdapters()
@@ -1297,12 +1301,12 @@ namespace NetSplit
         {
             await RunGated(async () =>
             {
-                AddActivity("downloading GoodbyeDPI from github.com/ValdikSS/GoodbyeDPI", Palette.Lan);
-                var exe = await GoodbyeDpi.DownloadAsync(m => Ui(() => { Info(m); }));
+                AddActivity("getting GoodbyeDPI (its copy in NetSplit, else github.com/ValdikSS/GoodbyeDPI)", Palette.Lan);
+                var exe = await Parts.GetGoodbyeAsync(m => Ui(() => Info(m)));
                 S.GoodbyeDpiPath = exe;
                 SaveSettings();
                 AddActivity("installed: " + exe, Palette.Good);
-                Info("GoodbyeDPI downloaded. Turn Unblock on to use it.");
+                Info("GoodbyeDPI is ready. Turn Unblock on to use it.");
             });
             RaiseDpi();
             Raise(nameof(Tools));
@@ -1412,10 +1416,13 @@ namespace NetSplit
 
         public List<ToolVm> Tools => new()
         {
-            File.Exists(S.ForceBindIpPath)
+            Shaper.Find() is { } wd
+                ? new ToolVm { Name = "Speed limit driver", Path = Shown(wd), Ok = true, Button = "Check" }
+                : new ToolVm { Name = "Speed limit driver", Path = "Missing · needed for speed limits", Ok = false, Button = "Install" },
+            ForceBindOk
                 ? new ToolVm { Name = "ForceBindIP", Path = Shown(S.ForceBindIpPath), Ok = true, Button = "Change" }
                 : new ToolVm { Name = "ForceBindIP", Path = "Not found · needed to pin apps to a link", Ok = false, Button = "Install" },
-            File.Exists(S.GoodbyeDpiPath)
+            Parts.GoodbyeReady(S.GoodbyeDpiPath)
                 ? new ToolVm { Name = "GoodbyeDPI", Path = Shown(S.GoodbyeDpiPath), Ok = true, Button = "Change" }
                 : new ToolVm { Name = "GoodbyeDPI", Path = "Not found · needed for Unblock", Ok = false, Button = "Install" },
             File.Exists(S.ZapretPath)
@@ -1525,7 +1532,7 @@ namespace NetSplit
             res["AccentGlow"] = Color.FromArgb(0x73, c.R, c.G, c.B);
         }
 
-        public string VersionText => $"NETSPLIT 3.1 · WINDOWS {(DnsService.IsWindows11 ? "11" : "10")} · BUILD {Environment.OSVersion.Version.Build}";
+        public string VersionText => $"NETSPLIT 3.2 · WINDOWS {(DnsService.IsWindows11 ? "11" : "10")} · BUILD {Environment.OSVersion.Version.Build}";
 
         // ================= Apps =================
 
@@ -2003,28 +2010,15 @@ namespace NetSplit
             else if (_lanBind != null && _wifiBind != null) items.Add(new HealthItem { Ok = true, Text = "Both links online" });
             else items.Add(new HealthItem { Text = _lanBind == null && _wifiBind == null ? "No link is online" : _lanBind == null ? "LAN is not connected" : "Wi‑Fi is not connected" });
 
-            if (S.DnsActive)
+            if (S.DnsActive && DnsDrifted() is { } off)
+                items.Add(new HealthItem { Text = $"{off} isn't using the chosen DNS", FixText = "Fix", Fix = ApplyDnsAsync });
+            else if (S.DnsActive)
                 items.Add(new HealthItem { Ok = true, Text = S.EncryptedDns && DnsService.IsWindows11 && !string.IsNullOrEmpty(CurrentProvider().DohTemplate) ? "Encrypted DNS on" : $"DNS: {CurrentProvider().Name}" });
             else
                 items.Add(new HealthItem { Text = "Encrypted DNS is off", FixText = "Fix", Fix = ApplyDnsAsync });
 
-            if (Apps.Count > 0 && !File.Exists(S.ForceBindIpPath))
-                items.Add(new HealthItem
-                {
-                    Text = "ForceBindIP missing",
-                    FixText = "Fix",
-                    Fix = async () =>
-                    {
-                        var found = Win32.FindForceBindIp();
-                        if (found != null) { ForceBindIpPath = found; Info("Found ForceBindIP at " + found); }
-                        else { OpenForceBindIpPage(); }
-                        await Task.CompletedTask;
-                    },
-                });
-
-            if ((S.DpiEnabled || S.MasterMemory[2]) && !File.Exists(DpiEnginePath))
-                items.Add(new HealthItem { Text = $"{DpiEngineName} missing", FixText = "Install", Fix = DownloadDpiEngineAsync });
-            else if (DpiOn)
+            PartsHealth(items);
+            if (DpiOn)
                 items.Add(new HealthItem { Ok = true, Text = $"Unblock on ({DpiEngineName}, {S.DpiMode})" });
             AccessHealth(items);
 
@@ -2033,12 +2027,6 @@ namespace NetSplit
             _healthKey = key;
             Health.Clear();
             foreach (var i in items) Health.Add(i);
-        }
-
-        public void OpenForceBindIpPage()
-        {
-            try { Process.Start(new ProcessStartInfo("https://r1ch.net/projects/forcebindip") { UseShellExecute = true }); } catch { }
-            Info("Opened the ForceBindIP download page. Install it, then press Fix again (or pick ForceBindIP.exe in Settings).");
         }
 
         private static int FreePort()
